@@ -7,8 +7,9 @@ Excession: a new programming language - as easy as Python, as fast as C/Rust, sa
 - Board: `proj board excession` (BOARD.md)
 - Shared modules used: logs, locks, files, llmjson (`proj lib`)
 
-## Debates
-Every step is argued by the debate team first. Briefs and transcripts: `debates/`. Decisions: `decisions.md`.
+## How it's built
+Every step is argued by a team of AI models from four companies before anything is written.
+Members and process: [TEAM.md](TEAM.md) · rules: [RULES.md](RULES.md) · briefs and transcripts: [`debates/`](debates/) · decisions: [decisions.md](decisions.md).
 
 ## License
 Apache-2.0 (LICENSE).
