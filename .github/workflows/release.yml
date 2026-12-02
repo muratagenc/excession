@@ -195,7 +195,7 @@ jobs:
           fi
           python -c 'import json; d = json.loads(open("/tmp/wheel-check.json", encoding="utf-8").readline()); assert d["code"] == "E040", d'
           /tmp/exc-release-venv/bin/exc hw --no-save
-      - name: Build, inspect, extract and smoke-test Architecture: all Debian package
+      - name: "Build, inspect, extract and smoke-test the Architecture: all Debian package"
         run: |
           python -m excession.packaging build-deb dist --package python3-excession --architecture all
           DEB="$(ls dist/python3-excession_*_all.deb)"
