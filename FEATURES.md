@@ -144,3 +144,24 @@ Status column (filled by the team): `0.1` / `0.2` / … / `later` / `superseded 
 | 104 | Data-flow / privacy labels (data leaving a device) | Jif, information-flow types | |
 | 105 | Accessibility: voice-codable, screen-reader friendly | Talon practice, Quorum | |
 | 106 | Evidence-based syntax design (user studies) | Quorum | |
+
+## 9. Quantum computing
+| # | feature | from | status |
+|---|---|---|---|
+| 107 | Qubit type with no-cloning enforced (linear/affine qubits) | Guppy `@owned`, Silq, QWIRE | |
+| 108 | Quantum kernels inside a classical program (host/kernel split) | Q# operations, CUDA-Q `@kernel`, Catalyst `@qjit`, Guppy | |
+| 109 | Gates and circuits as first-class values; circuit builders | Qiskit, Cirq, Quipper | |
+| 110 | Measurement as an effect (consumes the qubit, yields a classical bit) | Guppy, Q#, OpenQASM 3 | |
+| 111 | Mid-circuit measurement and classical feedback (real-time control flow) | OpenQASM 3, QIR Adaptive profile | |
+| 112 | Automatic uncomputation of temporary qubits | Silq, Qrisp, Q# `within…apply` | |
+| 113 | Reversible functions; adjoint (inverse) and controlled versions generated automatically | Q# `Adj + Ctl`, Quipper, Silq | |
+| 114 | Compile-time resource estimation (qubits, gates, depth, T-count) | Azure resource estimator, Quipper | |
+| 115 | Hardware capability profiles checked at compile time | QIR Base/Adaptive profiles | |
+| 116 | Output standard formats: OpenQASM 3 and QIR | OpenQASM 3 (Cross et al. 2022), QIR Alliance | |
+| 117 | Simulators: CPU and GPU statevector, seeded and replayable for tests | Qiskit Aer, cuQuantum, Quantinuum Selene | |
+| 118 | Run on cloud quantum hardware (IBM, Azure, Braket, Quantinuum) — opt-in, never by default | Qiskit Runtime, Azure Quantum, Amazon Braket | |
+| 119 | QPU as one more device beside CPU/GPU/TPU (async jobs, capabilities descriptor) | CUDA-Q targets, PJRT-style devices | |
+| 120 | Statistical testing of probabilistic results (shots, confidence bounds) | Qiskit testing practice, property testing | |
+| 121 | Differentiable quantum programs (variational / hybrid optimization) | PennyLane, Catalyst | |
+| 122 | Error-correction and logical-qubit awareness (future hardware) | Guppy/HUGR, Q# roadmap, IBM Starling plans | |
+| 123 | Quantum algorithm library (Grover, QFT, phase estimation, VQE, QAOA) | Qiskit, Q# libraries | |
