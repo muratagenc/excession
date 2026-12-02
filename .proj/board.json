@@ -1,0 +1,88 @@
+{
+ "next_id": 7,
+ "stories": [
+  {
+   "id": 1,
+   "title": "Write down what the project must do (README)",
+   "points": 1,
+   "tags": [],
+   "status": "done",
+   "created": "2026-12-02",
+   "done": "2026-12-02",
+   "sprint": null
+  },
+  {
+   "id": 2,
+   "title": "First working version of `run`",
+   "points": 3,
+   "tags": [],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 3,
+   "title": "Step 0: spec + scorecard (debate team)",
+   "points": 3,
+   "tags": [
+    "debate"
+   ],
+   "status": "todo",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": 1
+  },
+  {
+   "id": 4,
+   "title": "Step 1 (0.1): syntax + friendly errors, compiles to Python",
+   "points": 8,
+   "tags": [
+    "debate"
+   ],
+   "status": "todo",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": 1
+  },
+  {
+   "id": 5,
+   "title": "Step 2 (0.2): effects, money/units, contracts",
+   "points": 8,
+   "tags": [
+    "debate"
+   ],
+   "status": "todo",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": 1
+  },
+  {
+   "id": 6,
+   "title": "Step 3 (0.3): typed subset -> C, benchmarks",
+   "points": 13,
+   "tags": [
+    "debate"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  }
+ ],
+ "sprints": [
+  {
+   "n": 1,
+   "start": "2026-12-02",
+   "end": "2026-12-09",
+   "goal": "Excession 0.0 spec + scorecard, 0.1 compiler, 0.2 effects/units/contracts",
+   "stories": [
+    3,
+    4,
+    5
+   ],
+   "ended": null,
+   "velocity": null
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+# Excession — vision (Jess, 2026-12-02)
+
+Name (2026-12-02, Jess): **Excession**, after Iain M. Banks' 1996 novel: an object so far ahead that it outclasses
+every civilization's technology. Source files end in `.exc`; the command is `exc`.
+
+Jess: "it has to be much more user friendly than any other language, it has to be the fastest, in other words,
+optimize every aspect of language skills" — and include the best of ALL languages (Python, C/C++, Rust and beyond).
+
+Core idea: the programmer writes what they mean; the compiler does the hard work.
+
+Aspects to optimize (each needs a measurable target on the scorecard):
+1. Learnability — progressive disclosure: `print "hello"` is a whole program; types/ownership/contracts invisible
+   until wanted; one obvious way to do things.
+2. Readability — near-English, but precise: `buy 3 shares of SPY if price < average(200 days)`; money, %, dates,
+   units built in.
+3. Writing speed — inference everywhere; AI assistant that knows the language rules.
+4. Errors — plain English + a concrete fix for every error ("you're adding dollars to shares...").
+5. Safety — no null, no memory bugs, no data races; effects (Network, Disk, Broker, AI, Random) in signatures;
+   contracts (`ensures spent <= $10`) checked.
+6. Run speed — tiered execution (interpret -> JIT -> AOT with profiles), automatic parallelism from effect info,
+   automatic data layout, no GC pauses (ownership), search-based optimization of hot loops. Claimed only when
+   measured: public benchmark scorecard vs C, Rust, Go, Julia, Python.
+7. Build speed — incremental, content-addressed.
+8. Portability — Linux/Windows/Mac/phone/browser (wasm)/GPU.
+9. Interop — call Python, C and C++ libraries directly from day one.
+Borrowed ideas: Python (readability, ecosystem), C/C++ (speed, hardware), Rust (ownership, cargo tooling), Go
+(simplicity, concurrency), Erlang (supervised processes), Haskell/OCaml (types, no null, pattern matching),
+Koka/Unison (effects, content-addressed code), Zig (comptime), Julia (multiple dispatch), APL (arrays), SQL/Prolog
+(declarative), Lisp/Smalltalk (live programming), Ada/SPARK/Dafny (contracts/proofs), Swift/Kotlin (ergonomics),
+JS/wasm (runs everywhere). New: AI calls as a typed, logged, failure-aware effect.
+
+Roadmap (each step: debate -> consensus -> build -> tests, by the debate team):
+0.0 spec + scorecard  ·  0.1 syntax + friendly errors, compiles to Python (whole Python ecosystem)  ·
+0.2 effects, money/units, contracts  ·  0.3 fast path: typed subset -> C (later LLVM), measured on the scorecard.
