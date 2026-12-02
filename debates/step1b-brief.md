@@ -1,4 +1,4 @@
-STEP 1b — INSTALLERS FOR EVERY OS AND CPU (owner's order: "we need to provide installation files for windows, osx,
+STEP 1b — INSTALLERS FOR EVERY OS AND CPU (Murat's order: "we need to provide installation files for windows, osx,
 linux etc" ... "and also, different cpu platforms too"). Read .debating.md (Decision mandate, Authorship) first.
 Step 1a built the 0.1 toolchain (pure Python, standard library only). Now make it installable by anyone.
 
@@ -23,7 +23,7 @@ Deliver, decide, build, test — all in this session:
    are unsigned in 0.1, so say what warning the user will see (SmartScreen / Gatekeeper) and how to get past it.
 7. Tests that can run here (Linux): install.sh into a temp HOME and run `exc run examples/hello.exc`; wheel builds
    and installs into a temp venv; pyproject metadata (author, license, entry point) is correct.
-8. HARDWARE CHECK (owner's order: "must check the hw of the pc they're installing, and take advantage of all
+8. HARDWARE CHECK (Murat's order: "must check the hw of the pc they're installing, and take advantage of all
    available hw resources, including gpu, tpu etc"; follow D-019 from the decision round). Every installer, and a
    new `exc hw` command, detects and shows: OS, CPU architecture/model/cores, SIMD features, RAM, GPUs (nvidia-smi,
    rocm-smi, Apple Metal via system_profiler, Windows via Get-CimInstance/WMI, /sys and lspci on Linux), NPUs/TPUs

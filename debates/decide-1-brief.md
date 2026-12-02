@@ -1,9 +1,9 @@
-DECISION ROUND (Jess's order — read the "Decision mandate" in .debating.md first).
+DECISION ROUND (Murat's order — read the "Decision mandate" in .debating.md first).
 
-Jess: "force the team to make a decision, no rejection, outcome is the most important goal".
+Murat: "force the team to make a decision, no rejection, outcome is the most important goal".
 
 Decide these four, now, each with Status: decided. Then the leader updates decisions.md, SPEC.md and SCORECARD.md.
-Nothing may remain marked OPEN, pending or needs-Jess anywhere in the docs.
+Nothing may remain marked OPEN, pending or needs-Murat anywhere in the docs.
 
 1. D-002 English-like code. VISION item 2 wants `buy 3 shares of SPY if price < average(200 days)` to read like
    that. Do not reject it. Decide the exact design that allows English-like word order without ambiguity
@@ -14,13 +14,13 @@ Nothing may remain marked OPEN, pending or needs-Jess anywhere in the docs.
 3. D-015 the "traps". Multiple dispatch (Julia) and declarative queries/rules (SQL/Prolog) are VISION goals: decide
    HOW and WHEN each enters (restricted form, release number, library vs syntax), with the constraints that keep
    errors local and compilation fast. Keep the other bans only if they don't remove a VISION goal.
-4. D-017 dependencies. Decided by Jess's lead (record it): Excession is a PUBLIC product, so anyone who clones the
+4. D-017 dependencies. Decided by Murat's lead (record it): Excession is a PUBLIC product, so anyone who clones the
    GitHub repo must be able to run it with only Python 3.10+. The toolchain uses the standard library only; no
    sharedlib, claude_cli or pip packages. Remove the sharedlib imports the scaffold put in excession/__main__.py.
    House rule 2 still applies the other way: generic algorithms we write here (e.g. money split, benchmark stats)
    get COPIED into ~/swhouse/libs/sharedlib for our other projects; Excession never imports it.
 
-5. HARDWARE (owner's order: "it has to be so advanced, must check the hw of the pc they're installing, and take
+5. HARDWARE (Murat's order: "it has to be so advanced, must check the hw of the pc they're installing, and take
    advantage of all available hw resources, including gpu, tpu etc"). Decide the full strategy as D-019:
    - a hardware profile: CPU architecture and cores, SIMD (SSE/AVX2/AVX-512/NEON/SVE), RAM, GPUs (NVIDIA CUDA,
      AMD ROCm, Apple Metal, Intel), NPUs/TPUs (Google TPU, Apple Neural Engine, Intel/Qualcomm NPUs); detected at
@@ -33,14 +33,14 @@ Nothing may remain marked OPEN, pending or needs-Jess anywhere in the docs.
      Metal and XLA for TPUs). Decide the release numbers, and the scorecard measurements (speed-up per device) that
      must exist before any "uses your GPU" claim is made public.
 
-6. QUANTUM (owner's order: "should use lessons learned from quantum computing, and should be compatible with
+6. QUANTUM (Murat's order: "should use lessons learned from quantum computing, and should be compatible with
    quantum computer programming"; VISION item 12). Decide as D-020: which quantum-PL ideas Excession adopts and
    where (e.g. linear/affine values ~ the "owned" level, uncomputation, measurement as an effect), how quantum code
    is written (a `quantum` effect / qubit type / library), the compatibility path (OpenQASM 3 and/or QIR output,
    simulators, cloud QPUs via Python interop first), and the release for each. A research report on quantum
    programming will follow; decide now with the best default and switch rules.
 
-7. HUMAN LANGUAGE AND IMPLANTS (owner's order: "we must also study human languages and make Excession a better
+7. HUMAN LANGUAGE AND IMPLANTS (Murat's order: "we must also study human languages and make Excession a better
    interface between computers and humans, since it could be used in invasive AI chip implants in the future";
    VISION item 13). Decide as D-021: which human-language/cognition lessons shape the syntax and errors now
    (and how they're measured), multilingual keywords or not, and the safety-critical profile for implant-class

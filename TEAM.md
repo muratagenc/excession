@@ -24,14 +24,14 @@ Four companies' models sit at the table on purpose: models from the same family 
 
 ## How a step runs
 
-1. **Brief.** Jess's goal for the step is written down (`debates/*-brief.md`).
+1. **Brief.** Murat's goal for the step is written down (`debates/*-brief.md`).
 2. **Independent first answers.** Every member answers alone, without seeing the others ("blind first round"),
    so nobody anchors on the first opinion.
 3. **Debate.** Members read each other and argue; disagreements are named, with evidence.
 4. **Consensus.** The leader writes the decision, with a one-line record of any dissent.
 5. **Build.** Only the leader edits files and runs commands, inside this project only.
 6. **Test.** The test suite runs; a step isn't done unless it passes.
-7. **Review and publish.** Claude Code reviews the result for Jess, then it is pushed here.
+7. **Review and publish.** Claude Code reviews the result for Murat, then it is pushed here.
 
 Every brief and full transcript is kept in [`debates/`](debates/), and every decision in
 [`decisions.md`](decisions.md) — including who disagreed and why.

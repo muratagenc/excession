@@ -1,9 +1,9 @@
-# Excession — vision (Jess, 2026-12-02)
+# Excession — vision (Murat, 2026-12-02)
 
-Name (2026-12-02, Jess): **Excession**, after Iain M. Banks' 1996 novel: an object so far ahead that it outclasses
+Name (2026-12-02, Murat): **Excession**, after Iain M. Banks' 1996 novel: an object so far ahead that it outclasses
 every civilization's technology. Source files end in `.exc`; the command is `exc`.
 
-Jess: "it has to be much more user friendly than any other language, it has to be the fastest, in other words,
+Murat: "it has to be much more user friendly than any other language, it has to be the fastest, in other words,
 optimize every aspect of language skills" — and include the best of ALL languages (Python, C/C++, Rust and beyond).
 
 Core idea: the programmer writes what they mean; the compiler does the hard work.
@@ -33,7 +33,7 @@ Roadmap (each step: debate -> consensus -> build -> tests, by the debate team):
 0.0 spec + scorecard  ·  0.1 syntax + friendly errors, compiles to Python (whole Python ecosystem)  ·
 0.2 effects, money/units, contracts  ·  0.3 fast path: typed subset -> C (later LLVM), measured on the scorecard.
 
-Added by the owner (2026-12-02):
+Added by Murat (2026-12-02):
 10. Installs everywhere — Windows, macOS, Linux, on every CPU (x86_64, ARM64, ...): installer scripts, pip/pipx,
     and standalone binaries.
 11. Uses all the hardware — the installer checks the machine (CPU cores and SIMD, RAM, GPU, TPU/NPU) and Excession

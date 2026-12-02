@@ -1,6 +1,6 @@
-STEP 1a — Excession 0.1: THE FIRST WORKING VERSION (Jess's order). Installers come next, in step 1b.
+STEP 1a — Excession 0.1: THE FIRST WORKING VERSION (Murat's order). Installers come next, in step 1b.
 
-Jess: "we need to provide the first working version of Excession so that people can believe in what we're doing".
+Murat: "we need to provide the first working version of Excession so that people can believe in what we're doing".
 Read .debating.md (incl. the Decision mandate), VISION.md, SPEC.md, decisions.md. The SPEC's 0.1 subset is the
 contract; where SPEC is vague, decide and record it (no OPEN).
 

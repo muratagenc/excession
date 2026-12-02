@@ -1,7 +1,7 @@
 # Excession decisions (newest at the bottom)
 
 Format: ## D-NNN YYYY-MM-DD short title / Decision / Why / Dissent / Status
-All entries below: Step 0, decided by [opus] after debate round 1; Jess has final say.
+All entries below: Step 0, decided by [opus] after debate round 1; Murat has final say.
 
 ## D-001 2026-12-02 0.1 compiles to Python; no speed claim before 0.3
 Decision: Keep the roadmap. 0.1 emits Python. Its speed is reported as a measured ratio vs CPython with all checks on (budget ≤1.5× geomean, no task >3×).
@@ -12,8 +12,8 @@ Status: accepted.
 ## D-002 One canonical syntax; no free English
 Decision: One form per construct, no synonyms, `exc fmt` rewrites code to the canonical form. VISION's `buy 3 shares of SPY if ...` becomes `if ... / buy SPY, 3 shares`. Readability comes from literals (`$`, `%`, `3 shares`, `200 days`), not from word order.
 Why: Free English word order is the AppleScript/COBOL trap: it can be parsed more than one way, and that makes error messages vague (sonnet).
-Dissent: This departs from the wording of VISION.md item 2. **Needs Jess's confirmation.**
-Status: accepted, pending Jess.
+Dissent: This departs from the wording of VISION.md item 2. **Needs Murat's confirmation.**
+Status: accepted, pending Murat.
 
 ## D-003 `print "hello"` via a statement-level command call
 Decision: `IDENT arg, ...` at the start of a statement is a call only if the next token cannot continue a binary expression. `print -x` gives E013 with the fix `print(-x)`.
@@ -85,8 +85,8 @@ Status: accepted.
 ## D-015 Traps explicitly rejected
 Decision: No multiple dispatch (Julia), no Prolog unification, no synonyms or free English, no truthiness, no implicit numeric/currency conversion, no user operator overloading or macros in 0.x.
 Why: gemini (kitchen-sink/PL-I trap). Multiple dispatch breaks local errors and separate compilation.
-Dissent: VISION lists Julia dispatch and SQL/Prolog as borrowed ideas. **Needs Jess's confirmation.**
-Status: accepted, pending Jess.
+Dissent: VISION lists Julia dispatch and SQL/Prolog as borrowed ideas. **Needs Murat's confirmation.**
+Status: accepted, pending Murat.
 
 ## D-016 Executable docs and a Step-0 acceptance checklist (not quotas)
 Decision: Use `excession`/`expect` pairs and `seeded` records (claude-code-1). `tests/test_docs.py` checks the shape: every excession block is paired, ≥10 examples for 0.1, 10 seeded errors with all fields, and every D-entry has Decision/Why/Status.
@@ -94,10 +94,10 @@ Why: kimi: a `grep -c` quota can be gamed. The test checks completeness of struc
 Status: accepted.
 
 ## D-017 The toolchain is stdlib-only; scaffold imports of sharedlib conflict
-Decision: Compiler modules (`excession/` apart from the `proj` CLI wrapper) use only the standard library. The `proj`-generated `excession/__main__.py` imports sharedlib (logs, locks, files, llmjson). .debating.md forbids that, while house rule 4 creates it. Until Jess decides, it stays untouched (Step 0 is docs only).
+Decision: Compiler modules (`excession/` apart from the `proj` CLI wrapper) use only the standard library. The `proj`-generated `excession/__main__.py` imports sharedlib (logs, locks, files, llmjson). .debating.md forbids that, while house rule 4 creates it. Until Murat decides, it stays untouched (Step 0 is docs only).
 Why: claude-code-1 found it. The two rule sources contradict each other.
-Status: **needs Jess**.
+Status: **needs Murat**.
 
 ## D-018 Rule 2 (shared library)
-Decision: Candidates for sharedlib: `money` (decimal Money, settle, split by largest remainder; tradebot2 needs the same) and `benchstats` (bootstrap CI, geomean, Kalibera–Jones run plan). Not Excession-specific, so they belong in sharedlib, each with tests. Build them when 0.2/0.3 needs them. Builders may only edit this project, so this is a proposal to Jess. The Excession compiler itself (parser, checker) stays project-specific.
+Decision: Candidates for sharedlib: `money` (decimal Money, settle, split by largest remainder; tradebot2 needs the same) and `benchstats` (bootstrap CI, geomean, Kalibera–Jones run plan). Not Excession-specific, so they belong in sharedlib, each with tests. Build them when 0.2/0.3 needs them. Builders may only edit this project, so this is a proposal to Murat. The Excession compiler itself (parser, checker) stays project-specific.
 Status: proposed.

@@ -2,7 +2,7 @@
 
 These are given to every member on every turn (the working copy is `.debating.md`).
 
-## Decision mandate (Murat A. Genc, owner)
+## Decision mandate (Murat A. Genc)
 > "Force the team to make a decision, no rejection, outcome is the most important goal."
 
 1. **Every debate ends with a decision.** "Open", "pending" or "until we have data" are not outcomes. If evidence
@@ -25,4 +25,4 @@ These are given to every member on every turn (the working copy is `.debating.md
 8. **Tests or it isn't done.** Every feature comes with tests; every example in the spec is a test.
 9. **Small, finishable steps.** Each step is scoped so it can be built, tested and measured in one session.
 10. **Reuse.** For every algorithm we design we ask: "should this be in our shared library?" Generic pieces are
-    copied into it for Jess's other projects; Excession itself never depends on anything outside this repo.
+    copied into it for Murat's other projects; Excession itself never depends on anything outside this repo.
