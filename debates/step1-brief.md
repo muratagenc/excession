@@ -29,3 +29,12 @@ leader builds ALL of it this session:
 10. Update SPEC.md/decisions.md for anything decided while building; BOARD stories stay as they are.
 11. README must keep the 'How it's built' section linking TEAM.md, RULES.md, debates/ and decisions.md. If a rule in .debating.md changes, update RULES.md to match.
 12. Authorship: keep Murat A. Genc credited as creator/owner (README top + Author section, AUTHORS.md, NOTICE, __author__); new source files start with '# Copyright 2026 Murat A. Genc. Apache-2.0.'
+
+FROM THE RESEARCH REPORT (reports/Designing a new language from scratch.md, Phase 0–1) — also build these now:
+13. D-033 value semantics: lists and records behave as copies (assignment, arguments, returns). Add the 3 golden
+    pairs to SPEC first (list alias via `var`, record alias, mutation inside a function) and pass them (P0-2).
+14. Diagnostics data model (D-025, P1-2): one model (code, spans, message, fixes with applicability) rendered as
+    text and as `exc check --format=json` (one object per line); tests over every seeded error.
+15. Clean-machine quick start in CI (P1-4): a workflow that runs the README quick-start commands verbatim.
+Murat wants 0.1 up and running ASAP: build 1–15 well; leave benchmarks (P1-5) and `par for` (P1-6) to the
+next steps. The plan review (plan-1) runs AFTER this build and may adjust later phases, not 0.1.
