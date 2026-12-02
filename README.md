@@ -11,7 +11,7 @@ Excession: a new programming language - as easy as Python, as fast as C/Rust, sa
 
 ## How it's built
 Every step is argued by a team of AI models from four companies before anything is written.
-Members and process: [TEAM.md](TEAM.md) · rules: [RULES.md](RULES.md) · briefs and transcripts: [`debates/`](debates/) · decisions: [decisions.md](decisions.md).
+Feature catalog: [FEATURES.md](FEATURES.md) · members and process: [TEAM.md](TEAM.md) · rules: [RULES.md](RULES.md) · briefs and transcripts: [`debates/`](debates/) · decisions: [decisions.md](decisions.md).
 
 ## Author and license
 Created and owned by Murat A. Genc (see [AUTHORS.md](AUTHORS.md)).

@@ -59,6 +59,9 @@ Nothing may remain marked OPEN, pending or needs-Murat anywhere in the docs.
 Also: sweep decisions.md and SPEC.md for any other OPEN/pending item and decide it the same way.
 Keep tests passing: python3 -m unittest discover -s tests -t .
 
+FEATURES.md lists 106 features from 70 years of languages (Murat: "we need a wider list gathered from other
+old languages"); the plan-1 session places every row. Here, keep the 8 decisions consistent with it.
+
 RESEARCH IS IN: read reports/Designing a new language from scratch.md (and the notes in
 research_notes/Designing a new language from scratch/) before deciding. Use its evidence; the full plan review is
 the next session (plan-1), so here decide the 7 items above and leave the roadmap to plan-1.
