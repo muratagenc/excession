@@ -20,5 +20,18 @@ Nothing may remain marked OPEN, pending or needs-Jess anywhere in the docs.
    House rule 2 still applies the other way: generic algorithms we write here (e.g. money split, benchmark stats)
    get COPIED into ~/swhouse/libs/sharedlib for our other projects; Excession never imports it.
 
+5. HARDWARE (owner's order: "it has to be so advanced, must check the hw of the pc they're installing, and take
+   advantage of all available hw resources, including gpu, tpu etc"). Decide the full strategy as D-019:
+   - a hardware profile: CPU architecture and cores, SIMD (SSE/AVX2/AVX-512/NEON/SVE), RAM, GPUs (NVIDIA CUDA,
+     AMD ROCm, Apple Metal, Intel), NPUs/TPUs (Google TPU, Apple Neural Engine, Intel/Qualcomm NPUs); detected at
+     install time and by `exc hw`, stored per user, refreshed when hardware changes;
+   - how programs use it WITHOUT the programmer writing device code: which constructs run in parallel on all CPU
+     cores (pure functions — the effect system makes this safe), which go to GPU/TPU (array/tensor operations),
+     with automatic CPU fallback and identical results (the golden tests must pass on every device);
+   - the release for each piece. 0.1 compiles to Python, so it can only detect and report, and use multiple CPU
+     cores where safe; GPU/TPU execution needs the compiled backend (0.3+, e.g. via MLIR/LLVM targeting CUDA, ROCm,
+     Metal and XLA for TPUs). Decide the release numbers, and the scorecard measurements (speed-up per device) that
+     must exist before any "uses your GPU" claim is made public.
+
 Also: sweep decisions.md and SPEC.md for any other OPEN/pending item and decide it the same way.
 Keep tests passing: python3 -m unittest discover -s tests -t .

@@ -32,3 +32,10 @@ JS/wasm (runs everywhere). New: AI calls as a typed, logged, failure-aware effec
 Roadmap (each step: debate -> consensus -> build -> tests, by the debate team):
 0.0 spec + scorecard  ·  0.1 syntax + friendly errors, compiles to Python (whole Python ecosystem)  ·
 0.2 effects, money/units, contracts  ·  0.3 fast path: typed subset -> C (later LLVM), measured on the scorecard.
+
+Added by the owner (2026-12-02):
+10. Installs everywhere — Windows, macOS, Linux, on every CPU (x86_64, ARM64, ...): installer scripts, pip/pipx,
+    and standalone binaries.
+11. Uses all the hardware — the installer checks the machine (CPU cores and SIMD, RAM, GPU, TPU/NPU) and Excession
+    takes advantage of everything available, without the programmer writing device-specific code, with automatic
+    fallback and identical results on every device. Claimed only with measured speed-ups on the scorecard.
