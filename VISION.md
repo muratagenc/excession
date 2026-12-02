@@ -43,3 +43,8 @@ Added by the owner (2026-12-02):
     uncomputation, hybrid classical–quantum control) and can write and run quantum programs: emit standard formats
     (OpenQASM 3 / QIR), run on simulators (CPU/GPU) and real quantum hardware through cloud backends, treating a QPU
     as one more device beside CPU, GPU and TPU. Claims only for what is demonstrated.
+13. The best human–computer interface — Excession learns from human languages and cognitive science (how people
+    read, remember and disambiguate language; non-English speakers; voice and accessibility) so it is the clearest
+    bridge between people and machines. It must be fit for future human-interfacing and implanted devices (e.g.
+    brain–computer interfaces and AI chip implants): safety-critical, certifiable (medical-device software
+    standards), bounded in time and memory, and strict about personal and neural data leaving the device.

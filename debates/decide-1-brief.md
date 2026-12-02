@@ -40,5 +40,13 @@ Nothing may remain marked OPEN, pending or needs-Jess anywhere in the docs.
    simulators, cloud QPUs via Python interop first), and the release for each. A research report on quantum
    programming will follow; decide now with the best default and switch rules.
 
+7. HUMAN LANGUAGE AND IMPLANTS (owner's order: "we must also study human languages and make Excession a better
+   interface between computers and humans, since it could be used in invasive AI chip implants in the future";
+   VISION item 13). Decide as D-021: which human-language/cognition lessons shape the syntax and errors now
+   (and how they're measured), multilingual keywords or not, and the safety-critical profile for implant-class
+   software (what subset, which guarantees: memory safety, bounded time/memory, no GC pauses, contracts, effects
+   that track data leaving the device), with releases. A research report follows; decide now with the best
+   default and switch rules.
+
 Also: sweep decisions.md and SPEC.md for any other OPEN/pending item and decide it the same way.
 Keep tests passing: python3 -m unittest discover -s tests -t .
