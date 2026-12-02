@@ -25,3 +25,27 @@ Murat's one-time steps, listed in PACKAGING.md with exact commands):
 11. Tests that run here: build the .deb and inspect it (dpkg-deb), lint the RPM spec and PKGBUILD where tools
     exist (skip cleanly if not), validate every manifest's JSON/YAML, and check versions are identical everywhere.
 Keep all tests passing: python3 -m unittest discover -s tests -t .
+
+AUTOMATE MURAT'S STEPS (Murat: "we need to automate all those package installation tasks that i'm supposed to do
+manually"). Design goal: after a ONE-TIME guided setup, a release is one command and everything publishes itself.
+A. Prefer channels that need no extra account, using only the repo's own GITHUB_TOKEN in Actions:
+   GitHub Releases (binaries, wheel, .deb/.rpm/.msi/.pkg), own APT repo on GitHub Pages, own Homebrew tap repo,
+   own Scoop bucket repo, Docker image on GitHub Container Registry (ghcr.io, not Docker Hub), Flatpak bundle and
+   Nix flake from the repo itself.
+B. tools/setup-publishing.sh — run once by Murat; everything automatic except what only a person may do:
+   - checks `gh` is installed and logged in (if not, prints the one command to run, e.g. `sudo apt install gh`
+     then `gh auth login`);
+   - generates the package-signing GPG key with no prompts (stored only in the user's keyring + as a GitHub
+     Actions secret via `gh secret set`; public key published in the repo/APT site);
+   - creates the tap and bucket repos with `gh repo create`, enables GitHub Pages, sets all secrets/variables;
+   - for third-party registries that require Murat's own account (PyPI, Launchpad PPA, AUR, COPR, Snap Store,
+     Chocolatey, winget, Flathub): opens each sign-up/token page in the browser one at a time, waits for Murat to
+     paste the token, and stores it with `gh secret set` — never echoing it, never writing it to disk in the repo.
+     Use token-free methods where they exist (PyPI trusted publishing; winget via a PR bot action).
+   - idempotent: safe to run again; `--status` shows what's done and what's missing.
+C. tools/release.sh X.Y.Z — bumps the version everywhere, runs all tests, tags, pushes; CI then builds, signs,
+   publishes to every channel that is set up, skips (and reports) the ones that aren't, and posts a summary.
+D. What CANNOT be automated, stated plainly in PACKAGING.md: creating third-party accounts and accepting their
+   terms (Murat), paid code-signing certificates for Windows/macOS (a purchase Murat decides on), human review at
+   Debian/Flathub/winget. Everything else must be automatic.
+Tests: setup-publishing.sh --dry-run and release.sh --dry-run run here without network or accounts.
