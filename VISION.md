@@ -48,3 +48,8 @@ Added by Murat (2026-12-02):
     bridge between people and machines. It must be fit for future human-interfacing and implanted devices (e.g.
     brain–computer interfaces and AI chip implants): safety-critical, certifiable (medical-device software
     standards), bounded in time and memory, and strict about personal and neural data leaving the device.
+14. Concurrency and parallelism built in — multithreading, parallel processing, async I/O, and distributed work
+    are first-class and safe: no data races (checked by the compiler), structured concurrency (tasks can't leak),
+    Erlang-style supervised processes for programs that must never die, parallel loops/maps over all CPU cores,
+    SIMD, and the same model scaling out to GPUs/TPUs and many machines. Easy by default; speed-ups claimed only
+    when measured.

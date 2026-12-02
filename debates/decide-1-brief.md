@@ -48,5 +48,17 @@ Nothing may remain marked OPEN, pending or needs-Murat anywhere in the docs.
    that track data leaving the device), with releases. A research report follows; decide now with the best
    default and switch rules.
 
+8. CONCURRENCY AND PARALLELISM (Murat: "don't forget things like multithreading, parallel processing etc";
+   VISION item 14). Decide as D-022 the concurrency model: threads vs tasks vs actors/processes (or a layered
+   mix), async I/O style (async/await vs green threads/fibers as in Go/Erlang/Java virtual threads), structured
+   concurrency, how data races are prevented (ownership, immutability, effects), parallel loops/maps and reductions
+   over CPU cores (work-stealing), SIMD, supervision/fault tolerance, distributed processes, and how this connects to
+   GPU/TPU offload. Also: what 0.1 (Python-hosted, GIL/free-threading limits) can honestly offer now, and the
+   release for the rest.
+
 Also: sweep decisions.md and SPEC.md for any other OPEN/pending item and decide it the same way.
 Keep tests passing: python3 -m unittest discover -s tests -t .
+
+RESEARCH IS IN: read reports/Designing a new language from scratch.md (and the notes in
+research_notes/Designing a new language from scratch/) before deciding. Use its evidence; the full plan review is
+the next session (plan-1), so here decide the 7 items above and leave the roadmap to plan-1.
