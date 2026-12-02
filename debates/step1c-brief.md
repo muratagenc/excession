@@ -49,3 +49,17 @@ D. What CANNOT be automated, stated plainly in PACKAGING.md: creating third-part
    terms (Murat), paid code-signing certificates for Windows/macOS (a purchase Murat decides on), human review at
    Debian/Flathub/winget. Everything else must be automatic.
 Tests: setup-publishing.sh --dry-run and release.sh --dry-run run here without network or accounts.
+
+MURAT'S ANSWERS (2026-12-02) — build exactly this:
+- Stores ON: PyPI (trusted publishing, no token), Linux stores (Ubuntu PPA on Launchpad, Snap Store, Arch AUR,
+  Fedora COPR, Flathub), Windows stores (winget, Chocolatey) — plus the no-account channels (GitHub Releases, own
+  APT repo on Pages, Homebrew tap, Scoop bucket, ghcr.io Docker, Nix).
+- Code signing: NOT NOW. INSTALL.md explains the Windows SmartScreen / macOS Gatekeeper first-run steps; the
+  workflow has signing hooks that stay off until secrets exist.
+- Maintainer email in every package: 11024858+muratagenc@users.noreply.github.com, name "Murat A. Genc".
+- Releases: only when Murat says "release". Claude Code reviews, then runs tools/release.sh X.Y.Z. No automatic
+  publishing on push; CI on push only builds and tests.
+- Secrets: GitHub Actions secrets (encrypted) for CI; a local copy only where a tool needs it, in
+  ~/.config/excession/keys.txt (mode 600, outside the repo, KEY=value lines). The GPG private key lives in the
+  user's keyring plus an encrypted backup file ~/.config/excession/signing-key.asc.gpg (mode 600). Never in the
+  repo, never printed. .gitignore must block *.asc, *.key, keys.txt, .env.
