@@ -28,3 +28,4 @@ leader builds ALL of it this session:
 9. .github/workflows/tests.yml: run the tests on Python 3.10, 3.11, 3.12 on every push.
 10. Update SPEC.md/decisions.md for anything decided while building; BOARD stories stay as they are.
 11. README must keep the 'How it's built' section linking TEAM.md, RULES.md, debates/ and decisions.md. If a rule in .debating.md changes, update RULES.md to match.
+12. Authorship: keep Murat A. Genc credited as creator/owner (README top + Author section, AUTHORS.md, NOTICE, __author__); new source files start with '# Copyright 2026 Murat A. Genc. Apache-2.0.'

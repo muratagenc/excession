@@ -2,7 +2,7 @@
 
 These are given to every member on every turn (the working copy is `.debating.md`).
 
-## Decision mandate (Jess)
+## Decision mandate (Murat A. Genc, owner)
 > "Force the team to make a decision, no rejection, outcome is the most important goal."
 
 1. **Every debate ends with a decision.** "Open", "pending" or "until we have data" are not outcomes. If evidence
@@ -18,7 +18,7 @@ These are given to every member on every turn (the working copy is `.debating.md
 4. **Numbers, not adjectives.** Claims that Excession is fast or friendly may only quote a measured row of
    [SCORECARD.md](SCORECARD.md), with date, machine and versions. Until then: no speed claims.
 5. **Every decision is written down** in [decisions.md](decisions.md): what, why, who disagreed.
-6. **Nobody grades their own work.** The leader builds; another member verifies; Claude Code reviews for Jess.
+6. **Nobody grades their own work.** The leader builds; another member verifies; Claude Code reviews for Murat.
 
 ## Engineering
 7. **Anyone can run it.** The toolchain needs only Python 3.10+ and its standard library — no pip packages.
