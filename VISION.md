@@ -39,3 +39,7 @@ Added by the owner (2026-12-02):
 11. Uses all the hardware — the installer checks the machine (CPU cores and SIMD, RAM, GPU, TPU/NPU) and Excession
     takes advantage of everything available, without the programmer writing device-specific code, with automatic
     fallback and identical results on every device. Claimed only with measured speed-ups on the scorecard.
+12. Quantum-ready — Excession learns from quantum programming (e.g. linear types for no-cloning, automatic
+    uncomputation, hybrid classical–quantum control) and can write and run quantum programs: emit standard formats
+    (OpenQASM 3 / QIR), run on simulators (CPU/GPU) and real quantum hardware through cloud backends, treating a QPU
+    as one more device beside CPU, GPU and TPU. Claims only for what is demonstrated.

@@ -33,5 +33,12 @@ Nothing may remain marked OPEN, pending or needs-Jess anywhere in the docs.
      Metal and XLA for TPUs). Decide the release numbers, and the scorecard measurements (speed-up per device) that
      must exist before any "uses your GPU" claim is made public.
 
+6. QUANTUM (owner's order: "should use lessons learned from quantum computing, and should be compatible with
+   quantum computer programming"; VISION item 12). Decide as D-020: which quantum-PL ideas Excession adopts and
+   where (e.g. linear/affine values ~ the "owned" level, uncomputation, measurement as an effect), how quantum code
+   is written (a `quantum` effect / qubit type / library), the compatibility path (OpenQASM 3 and/or QIR output,
+   simulators, cloud QPUs via Python interop first), and the release for each. A research report on quantum
+   programming will follow; decide now with the best default and switch rules.
+
 Also: sweep decisions.md and SPEC.md for any other OPEN/pending item and decide it the same way.
 Keep tests passing: python3 -m unittest discover -s tests -t .
