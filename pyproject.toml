@@ -1,0 +1,43 @@
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+
+[build-system]
+requires = ["setuptools>=77.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "excession"
+version = "0.1.0"
+description = "Excession programming language toolchain (Python 3.10+ standard library only)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "AUTHORS.md"]
+authors = [
+    {name = "Murat A. Genc"},
+]
+maintainers = [
+    {name = "Murat A. Genc"},
+]
+keywords = ["programming-language", "compiler", "money", "decimal", "units"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Compilers",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/muratagenc/excession"
+Repository = "https://github.com/muratagenc/excession"
+Issues = "https://github.com/muratagenc/excession/issues"
+
+[project.scripts]
+exc = "excession.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["excession*"]

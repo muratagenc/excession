@@ -3,3 +3,26 @@ state/
 __pycache__/
 *.bak*
 research_notes/
+build/
+dist/
+*.egg-info/
+*.whl
+*.deb
+*.rpm
+*.msi
+*.pkg
+release-assets/
+rendered/
+
+# Publishing credentials must never enter the repository (Murat, Step 1c).
+*.asc
+*.key
+*.pem
+keys.txt
+.env
+.env.*
+# One deliberate exception: the public APT verification key, never a private key.
+!packaging/apt/excession-archive-public.asc
+# Encrypted private-key backup belongs outside the repo; never ignore the rule globally.
+signing-key.asc.gpg
+

@@ -1,0 +1,2 @@
+exit: 0
+Hypotenuse of 3.0 and 4.0 is 5.0

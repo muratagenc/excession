@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Excession
+Source: https://github.com/muratagenc/excession
+
+Files: *
+Copyright: 2026 Murat A. Genc
+License: Apache-2.0
+ See /usr/share/common-licenses/Apache-2.0 on Debian systems and
+ https://www.apache.org/licenses/LICENSE-2.0 for the complete license.

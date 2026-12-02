@@ -1,0 +1,13 @@
+# English-like financial rule using exact USD money, `% of`, units, and trailing `if`
+fn buy(qty: Qty[shares], symbol: Str, price: Money[USD])
+    let fee = 1% of (price * 3)
+    let total = price * 3 + fee
+    print "BUY {qty} of {symbol} at {price} (fee {fee}, total {total})"
+
+let closes = [$118.50, $121.00, $120.50]
+let window = 200 days
+let price = $100.00
+let avg = average(closes)
+
+print "Window: {window}, average close: {avg}, current price: {price}"
+buy(3 shares, "SPY", price) if price < avg

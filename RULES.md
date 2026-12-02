@@ -26,3 +26,8 @@ These are given to every member on every turn (the working copy is `.debating.md
 9. **Small, finishable steps.** Each step is scoped so it can be built, tested and measured in one session.
 10. **Reuse.** For every algorithm we design we ask: "should this be in our shared library?" Generic pieces are
     copied into it for Murat's other projects; Excession itself never depends on anything outside this repo.
+11. **Feature-admission gate (D-035, Hoare rule).** No language feature enters [SPEC.md](SPEC.md) without:
+    (1) a [VISION.md](VISION.md) item it serves, (2) cited evidence or measured need, (3) `excession`/`expect`
+    golden tests, (4) misuse error code(s) with fixes, (5) a Cognitive Dimensions note, and (6) an update to the
+    "not in this release" list. Use [debates/brief-template.md](debates/brief-template.md) and
+    [eep/0000-template.md](eep/0000-template.md).

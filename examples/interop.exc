@@ -1,0 +1,7 @@
+# Day-one Python interop (no pip needed)
+use python "math"
+
+let a = 3.0
+let b = 4.0
+let hyp = math.sqrt(a * a + b * b)
+print "Hypotenuse of {a} and {b} is {hyp}"

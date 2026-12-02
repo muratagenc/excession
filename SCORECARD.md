@@ -47,7 +47,8 @@ id: S-08  source: print -x                         expected_code: E013  must_men
 id: S-09  source: 10 mod 0 / 10 / 0                expected_code: E031  must_mention: zero  fix_diff: guard 'if d != 0'
 id: S-10  source: fn f(a) called as f(1, 2)        expected_code: E015  must_mention: 1,2  fix_diff: drop extra argument
 ```
-0.2 adds: S-11 `$5 + 3 shares` (E040), S-12 `$1.00 / 3` (E042), S-13 USD + EUR (E041).
+0.1 adds: S-11 `$5 + 3 shares` (E040), S-14 double trailing `if` `x = 1 if a if b` (E044).
+0.2 adds: S-12 `$1.00 / 3` (E042), S-13 USD + EUR (E041), S-15 unknown unit `3 share` (E043), S-16 unknown phrase label `buy 3 shares fromm "SPY"` (E045).
 
 **Clarity rubric.** (a) the automatic checks above: correct code, `must_mention`, `fix_compiles`, `vocab_ok`,
 location shown. (b) Human coding of edits after an error, following Marceau, Fisler & Krishnamurthi (SIGCSE
@@ -65,16 +66,39 @@ We have no participants. Planning numbers: assume novice time-to-fix has CV ≈ 
 compare on the log scale, d = 0.5, α = 0.05 two-sided, power 0.8. Then n ≈ 2(1.96+0.84)²/0.5² ≈ 63 per group for
 independent groups, and n ≈ 63(1−ρ) for a within-subject design, where ρ is the within-person correlation
 (unknown). The design must counterbalance language order, report medians with bootstrap CIs, and model clustering
-by participant and by error. **LLM proxy** (allowed now): a fixed local model (`sharedlib.ollama`) fixes each
-seeded error from the message alone. We record its fix rate. It is always labelled "LLM proxy, not human data".
+by participant and by error. **LLM proxy** (allowed now): a fixed local model called over HTTP with Python's
+stdlib `urllib` (D-017; never `sharedlib.ollama`) fixes each seeded error from the message alone. We record its fix
+rate. It is always labelled "LLM proxy, not human data".
 
 ## 4. Targets per release (targets, not results)
 
 | release | run time | friendliness | build |
 |---|---|---|---|
-| 0.1 (→Python) | report the ratio vs CPython on B1–B4 with all checks on; budget ≤ 1.5× geomean and no task > 3×; no speed claim | 10/10 seeded errors pass code + must_mention + fix_compiles + vocab_ok; source-mapped tracebacks 100% | L3 cold compile ≤ 200 ms for 1 000 lines |
-| 0.2 | same budget; L1 within 1.2× of Python `decimal` | S-11..S-13 pass; LLM-proxy fix rate ≥ the Python messages' rate on the same errors | — |
-| 0.3 (typed→C) | typed subset: B1–B4 ≤ 2× idiomatic C (aspirational) | — | L3 incremental ≤ 100 ms |
+| 0.1 (→Python) | report the ratio vs CPython on B1–B4 (measured in 0.1.1) with all checks on; budget ≤ 1.5× geomean and no task > 3×; no speed claim | 10/10 seeded errors (S-01..S-10) plus S-11/S-14 pass code + must_mention + fix_compiles + vocab_ok; source-mapped tracebacks 100% | L3 cold compile ≤ 200 ms for 1 000 lines |
+| 0.1.1 | B1–B4, L2, L3 cold, and C1 (`par` over processes) rows published | — | — |
+| 0.2 | same budget; L1 within 1.2× of Python `decimal` | S-12, S-13, S-15, S-16 pass; A1 LLM-proxy fix rate ≥ Python messages' rate on the same errors | — |
+| 0.3 (typed→C) | typed subset: B1–B4 ≤ 2× idiomatic C (target, not yet measured); L4 p99.9 pause ≤ 1 ms | — | L3 incremental ≤ 100 ms |
+
+## 4b. Extended benchmark and evidence rows (tracks and cross-cutting)
+
+Every extended row has a protocol, target, and switch rule before any public claim may reference it (D-014, D-030).
+
+| id | track | protocol | target | switch rule |
+|---|---|---|---|---|
+| C1 | Concurrency (0.1.1 / 0.3) | Pure `par map`/`reduce` on B2-variant across 1..N cores; Kalibera–Jones runs + 95% CI | Speed-up ≥ 0.5× cores above calibrated threshold; ≤ 5% slowdown below threshold | < 0.5× cores → raise offload threshold (D-022) |
+| C2 | Concurrency (0.3) | Work-stealing + SIMD multiversioning on B2/B4; Int bit-identical, `strict` floats match sequential | ≥ 1.5× over single-thread scalar C on SIMD-friendly kernel | Atomic RC overhead > 10% → restrict shared values to scope-borrowing (D-010) |
+| D1 | Track A (0.5) | Pure array kernels on CPU vs ≥ 2 GPU vendors (CUDA/ROCm/Metal) + 1 TPU; cold + steady state | Golden tolerance met per dtype; measured speed-up with 95% CI | Device exceeds tolerance → disable device for that dtype (D-026) |
+| D2 | Track A (0.5) | 40-case size sweep comparing placement cost model vs oracle fastest device | Picks faster device in ≥ 90% of cases | Picks slower device > 10% → recalibrate cost model (D-019) |
+| D3 | Track A (0.5) | Missing-runtime fallback test (no JAX/PJRT installed) | Automatic CPU fallback with one-line explanation, 0 silent failures | Any silent fallback blocks release |
+| Q1 | Track Q (0.6) | Statevector simulator on Bell, GHZ, Grover, QFT vs exact amplitudes + external OpenQASM 3 parser | Amplitude error ≤ 1e-12; 100% external QASM3 parse pass | Provider rejects valid QASM3 → emit provider profile subset (D-020) |
+| Q2 | Track Q (0.6) | Seeded replay + statistical `expect_distribution` (10 000 shots) | Bell pair \|P(00) − 0.5\| < 0.02 at fixed seed; replay bit-identical | Any non-deterministic replay blocks release |
+| Q3 | Track Q (0.6) | Real-QPU submission via opt-in cloud provider (recorded date, vendor, reported fidelity) | ≥ 1 dated real-QPU run per supported provider before "runs on QPU" claim | Unconfirmed billable target not rejected at compile time → release blocker |
+| A1 | AI / DX (0.2) | Fixed local LLM via stdlib `urllib` repairs S-01..S-16 from diagnostic alone (Excession vs Python/Rust/Elm) | Labelled "LLM proxy, not human data"; ≥ Python fix rate | Error code > 2% freq with lagging A1 rate rewritten first (D-025) |
+| A2 | AI / DX (0.4) | MultiPL-E port of HumanEval-164 across ≥ 3 models (pass@1, Excession vs Python, with/without `exc fix`) | Published per model and date; corpus Apache-2.0 | > 25% LLM failures are Python-habit syntax after fixes → promote to fix-and-warn (D-031) |
+| A3 | AI / DX (0.4) | Scripted agent repairs S-01..S-16 using only `exc mcp` tools | 16/16 repaired without direct file hacks | Failing MCP tool blocks 0.4 launch |
+| H1 | Track H (0.2→0.8) | PLIERS think-aloud rounds (3 rounds × 5–15 participants; Round 1 in 0.2 soft-preview playground) | Written report + board stories per round | Recurring confusion pattern > 30% participants → syntax/error revision |
+| H2 | Track H (0.4→0.8) | Opt-in playground telemetry + A/B diagnostic tests (preregistered metric, consent screen) | Time-to-fix and repeated-error deltas with 95% CI | Losing message variant reverted |
+| H3 | Track H (0.8) | Preregistered RCT: Excession vs Python vs Randomo placebo; Token Accuracy Maps; n ≈ 63(1−ρ) | Required before any "friendlier than Python" public claim | Unassisted, AI-assisted, and retention reported separately (D-021) |
 
 ## 5. What we cannot measure yet
 

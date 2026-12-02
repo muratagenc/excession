@@ -1,0 +1,18 @@
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+FROM python:3.12-slim
+LABEL org.opencontainers.image.title="Excession" \
+      org.opencontainers.image.authors="Murat A. Genc" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.source="https://github.com/muratagenc/excession"
+WORKDIR /opt/excession
+COPY excession ./excession
+COPY examples ./examples
+COPY LICENSE NOTICE AUTHORS.md ./
+ENV PYTHONPATH=/opt/excession
+RUN printf '%s\n' '#!/bin/sh' 'exec /usr/local/bin/python -m excession "$@"' > /usr/local/bin/exc \
+    && chmod 755 /usr/local/bin/exc \
+    && exc --version \
+    && exc hw --no-save >/dev/null
+WORKDIR /work
+ENTRYPOINT ["exc"]
+CMD ["--help"]

@@ -1,0 +1,9 @@
+# apt-ftparchive configuration for the Excession APT repository (D-046).
+Origin: Excession
+Label: Excession
+Suite: stable
+Codename: stable
+Architectures: amd64 arm64 all
+Components: main
+Description: Excession packages by Murat A. Genc
+SignWith: no

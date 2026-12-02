@@ -1,0 +1,21 @@
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+* text=auto eol=lf
+
+*.py text eol=lf
+*.exc text eol=lf
+*.expected.txt text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sh text eol=lf
+PKGBUILD text eol=lf
+APKBUILD text eol=lf
+rules text eol=lf
+exc text eol=lf
+exc-rpm text eol=lf
+
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf

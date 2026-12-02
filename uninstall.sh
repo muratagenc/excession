@@ -1,0 +1,56 @@
+#!/bin/sh
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Excession uninstaller for Linux and macOS.
+set -eu
+
+DATA_DIR="${EXCESSION_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/excession}"
+BIN_DIR="${EXCESSION_BIN_DIR:-$HOME/.local/bin}"
+CONFIG_DIR="${EXCESSION_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/excession}"
+PURGE=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --purge) PURGE=1 ;;
+        -h|--help)
+            printf 'Usage: %s [--purge]\n' "$0"
+            printf '  --purge  Also remove saved hardware profile (%s)\n' "$CONFIG_DIR"
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$arg" >&2
+            exit 2
+            ;;
+    esac
+done
+
+is_managed_launcher() {
+    [ -f "$1" ] && [ ! -L "$1" ] && (
+        grep -qF '# Managed by Excession install.sh' "$1" 2>/dev/null ||
+        grep -qF 'EXC_DATA_DIR=' "$1" 2>/dev/null
+    )
+}
+
+if [ -e "${BIN_DIR}/exc" ] || [ -L "${BIN_DIR}/exc" ]; then
+    if is_managed_launcher "${BIN_DIR}/exc"; then
+        rm -f "${BIN_DIR}/exc"
+        printf 'Removed %s/exc\n' "$BIN_DIR"
+    else
+        printf 'Kept %s/exc (not managed by Excession install.sh).\n' "$BIN_DIR"
+    fi
+fi
+
+if [ -d "$DATA_DIR" ]; then
+    rm -rf "$DATA_DIR"
+    printf 'Removed %s\n' "$DATA_DIR"
+fi
+
+if [ "$PURGE" -eq 1 ]; then
+    if [ -d "$CONFIG_DIR" ]; then
+        rm -rf "$CONFIG_DIR"
+        printf 'Removed %s\n' "$CONFIG_DIR"
+    fi
+elif [ -d "$CONFIG_DIR" ]; then
+    printf 'Kept config/hardware profile in %s (re-run with --purge to remove).\n' "$CONFIG_DIR"
+fi
+
+printf 'Excession uninstalled.\n'

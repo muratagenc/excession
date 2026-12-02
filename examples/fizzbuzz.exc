@@ -1,0 +1,10 @@
+# Classic FizzBuzz using inclusive range 1..15 and `mod`
+for n in 1..15
+    if n mod 15 == 0
+        print "FizzBuzz"
+    else if n mod 3 == 0
+        print "Fizz"
+    else if n mod 5 == 0
+        print "Buzz"
+    else
+        print n

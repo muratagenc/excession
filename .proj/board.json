@@ -1,5 +1,5 @@
 {
- "next_id": 7,
+ "next_id": 21,
  "stories": [
   {
    "id": 1,
@@ -16,9 +16,9 @@
    "title": "First working version of `run`",
    "points": 3,
    "tags": [],
-   "status": "backlog",
+   "status": "done",
    "created": "2026-12-02",
-   "done": null,
+   "done": "2026-12-02",
    "sprint": null
   },
   {
@@ -28,9 +28,9 @@
    "tags": [
     "debate"
    ],
-   "status": "todo",
+   "status": "done",
    "created": "2026-12-02",
-   "done": null,
+   "done": "2026-12-02",
    "sprint": 1
   },
   {
@@ -40,9 +40,9 @@
    "tags": [
     "debate"
    ],
-   "status": "todo",
+   "status": "done",
    "created": "2026-12-02",
-   "done": null,
+   "done": "2026-12-02",
    "sprint": 1
   },
   {
@@ -63,6 +63,212 @@
    "points": 13,
    "tags": [
     "debate"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 7,
+   "title": "Phase 0: GOVERNANCE.md, CONTRIBUTING.md, TRADEMARKS.md, EEP & brief template (P0-4/P0-5)",
+   "points": 3,
+   "tags": [
+    "core",
+    "phase-0",
+    "governance"
+   ],
+   "status": "done",
+   "created": "2026-12-02",
+   "done": "2026-12-02",
+   "sprint": null
+  },
+  {
+   "id": 8,
+   "title": "Step 1b (0.1): Cross-OS/CPU installers, standalone binaries, `exc hw` probe (P1-3/P1-4)",
+   "points": 8,
+   "tags": [
+    "core",
+    "0.1",
+    "installers",
+    "debate"
+   ],
+   "status": "done",
+   "created": "2026-12-02",
+   "done": "2026-12-02",
+   "sprint": null
+  },
+  {
+   "id": 9,
+   "title": "Step 1c (0.1): Native packaging (APT/RPM/Homebrew/winget/Docker/Nix) & release automation (P1-7)",
+   "points": 5,
+   "tags": [
+    "core",
+    "0.1",
+    "packaging",
+    "debate"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 10,
+   "title": "Phase 1b (0.1.1): Baseline B1-B4/L2/L3 benchmarks & calibrated process `par` (P1-5/P1-6)",
+   "points": 8,
+   "tags": [
+    "core",
+    "0.1.1",
+    "concurrency",
+    "benchmarks"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 11,
+   "title": "Phase 2 (0.2): `exc fmt`, closed phrase calls (D-002), `Option`/`Result`/`match`, JSON error catalog",
+   "points": 13,
+   "tags": [
+    "core",
+    "0.2",
+    "dx"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 12,
+   "title": "Phase 2 (0.2): Structured concurrency (`scope`/`spawn`/`Channel`), `AI` effect `ask`, A1 proxy, soft-preview Pyodide + H1 Round 1",
+   "points": 13,
+   "tags": [
+    "core",
+    "0.2",
+    "concurrency",
+    "ai"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 13,
+   "title": "Phase 3 (0.3): Mid-level IR, Perceus RC runtime, `exc_decimal.c`, differential fuzzer (P3-1..P3-5)",
+   "points": 13,
+   "tags": [
+    "core",
+    "0.3",
+    "backend"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 14,
+   "title": "Phase 3 (0.3): Native C work-stealing + SIMD multiversioning, C FFI, content-addressed cache (P3-6..P3-9)",
+   "points": 13,
+   "tags": [
+    "core",
+    "0.3",
+    "concurrency",
+    "backend"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 15,
+   "title": "Phase 4 (0.4): `exc lsp`, `exc mcp`, `exc fix`, `exc.toml` packages, Python wheels, VS Code ext",
+   "points": 13,
+   "tags": [
+    "core",
+    "0.4",
+    "dx",
+    "ai"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 16,
+   "title": "Phase 4 (0.4): Pyodide Money/CSV playground & tour, traits/overloading, HumanEval corpus & launch",
+   "points": 13,
+   "tags": [
+    "core",
+    "0.4",
+    "launch",
+    "ai"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 17,
+   "title": "Track A (0.5): `Array[T]`, `jax.lax`/`jax.export` GPU & TPU offload (PJRT), supervision trees, Wasm, C headers",
+   "points": 13,
+   "tags": [
+    "track-a",
+    "0.5",
+    "hardware",
+    "concurrency"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 18,
+   "title": "Track Q (0.6): Linear `Qubit`, `quantum fn`, OpenQASM 3 / QIR Base, statevector simulator & QPU plugins",
+   "points": 13,
+   "tags": [
+    "track-q",
+    "0.6",
+    "quantum"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 19,
+   "title": "Track C (0.7): `mode certified`, `Neural`/`Egress`/`Consent`, SMT `exc prove`, MISRA C/CompCert & SBOM",
+   "points": 13,
+   "tags": [
+    "track-c",
+    "0.7",
+    "certified",
+    "safety"
+   ],
+   "status": "backlog",
+   "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 20,
+   "title": "Track H (0.8) & Core 1.0: Reversible skins (es/tr/hi/voice), H1-H3 RCT, Core 1.0 compatibility & conformance",
+   "points": 13,
+   "tags": [
+    "track-h",
+    "0.8",
+    "1.0",
+    "human-interface"
    ],
    "status": "backlog",
    "created": "2026-12-02",

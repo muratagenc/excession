@@ -1,0 +1,4 @@
+# Exact money arithmetic and compile-time unit safety (E040)
+let cash = $500.00
+let position = 3 shares
+print cash + position

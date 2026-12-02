@@ -11,8 +11,10 @@ Deliver, decide, build, test — all in this session:
    `curl -fsSL https://raw.githubusercontent.com/muratagenc/excession/main/install.sh | sh`.
 3. install.ps1 + exc.cmd (Windows 10/11, x64 and ARM64): same behaviour, user folder, no admin rights needed.
 4. Standalone binaries (no Python needed) built by GitHub Actions on a version tag (v*), one per platform:
-   linux-x86_64 (ubuntu-latest), linux-arm64 (ubuntu-24.04-arm), macos-x86_64 Intel (macos-13),
-   macos-arm64 Apple Silicon (macos-14), windows-x64 (windows-latest), windows-arm64 (windows-11-arm).
+   linux-x86_64 (`ubuntu-latest`), linux-arm64 (`ubuntu-24.04-arm`), macos-arm64 Apple Silicon (`macos-14` / `macos-15`),
+   macos-x86_64 Intel (verify active GitHub runner label at build time — `macos-15-intel` or universal2 fallback if
+   retired; do NOT use retired `macos-13`), windows-x64 (`windows-latest`), windows-arm64 (`windows-11-arm` if available
+   on the repo plan, else document pure wheel fallback).
    Use PyInstaller --onefile in CI only (never a dependency of the toolchain). Each job runs the binary on an
    example before uploading. Attach all binaries + SHA256SUMS.txt to the GitHub Release. Also build the wheel and
    sdist and attach them.
@@ -28,7 +30,9 @@ Deliver, decide, build, test — all in this session:
    new `exc hw` command, detects and shows: OS, CPU architecture/model/cores, SIMD features, RAM, GPUs (nvidia-smi,
    rocm-smi, Apple Metal via system_profiler, Windows via Get-CimInstance/WMI, /sys and lspci on Linux), NPUs/TPUs
    (/dev/accel*, Apple Neural Engine on Apple Silicon, Intel/Qualcomm NPU devices) — standard library + system
-   tools only, never failing if a tool is missing. Save the profile to the user's config folder as JSON, and print a
-   plain-English summary: what was found and what Excession 0.1 uses today vs in which release the rest comes.
-   Implement whatever D-019 puts in 0.1 (e.g. using all CPU cores safely). Tests with faked tool outputs for each OS.
+   tools only, never failing if a tool is missing. Save the profile to the user's config folder as JSON (`hw.json` v1,
+   including a `unified_memory` flag), and print a plain-English summary: what was found and what Excession 0.1 uses
+   today (single-core Python + hardware report) vs 0.1.1 (multi-core CPU `par`, D-038), 0.3 (C threads + SIMD), and
+   0.5 (GPU/TPU offload). Tests with faked tool outputs for each OS. (Rule 2 / D-018: copy generic `hwprofile` into
+   `~/swhouse/libs/sharedlib` with tests; never import it.)
 Keep all existing tests passing: python3 -m unittest discover -s tests -t .

@@ -1,0 +1,188 @@
+#!/bin/sh
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Excession 0.1 installer for Linux and macOS (any CPU, Python 3.10+ stdlib only).
+#
+# Run from a clone:
+#   ./install.sh
+# Or directly over HTTPS:
+#   curl -fsSL https://raw.githubusercontent.com/muratagenc/excession/main/install.sh | sh
+set -eu
+
+REPO="${EXCESSION_REPO:-muratagenc/excession}"
+REF="${EXCESSION_REF:-main}"
+DATA_DIR="${EXCESSION_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/excession}"
+BIN_DIR="${EXCESSION_BIN_DIR:-$HOME/.local/bin}"
+FORCE="${EXCESSION_FORCE:-0}"
+
+for arg in "$@"; do
+    case "$arg" in
+        --force|-f) FORCE=1 ;;
+        -h|--help)
+            printf 'Usage: %s [--force]\n' "$0"
+            printf '  --force  Overwrite an existing %s/exc not managed by install.sh\n' "$BIN_DIR"
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n' "$arg" >&2
+            exit 2
+            ;;
+    esac
+done
+
+is_managed_launcher() {
+    [ -f "$1" ] && [ ! -L "$1" ] && (
+        grep -qF '# Managed by Excession install.sh' "$1" 2>/dev/null ||
+        grep -qF 'EXC_DATA_DIR=' "$1" 2>/dev/null
+    )
+}
+
+say() {
+    printf '%s\n' "$*"
+}
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+find_python() {
+    for cand in "${EXCESSION_PYTHON:-}" python3 python; do
+        [ -n "$cand" ] || continue
+        if command -v "$cand" >/dev/null 2>&1; then
+            py_path="$(command -v "$cand")"
+            if "$py_path" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+                printf '%s' "$py_path"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+PY="$(find_python || true)"
+if [ -z "$PY" ]; then
+    die "Python 3.10 or newer is required. Install Python 3.10+ or download a standalone binary from https://github.com/${REPO}/releases"
+fi
+
+PY_VER="$("$PY" -c 'import platform; print(platform.python_version())')"
+say "Excession installer — using Python ${PY_VER} (${PY})"
+
+TMP_DIR=""
+cleanup() {
+    if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
+        rm -rf "$TMP_DIR"
+    fi
+}
+trap cleanup EXIT INT TERM
+
+resolve_source_dir() {
+    if [ -n "${EXCESSION_SOURCE_DIR:-}" ] && [ -f "${EXCESSION_SOURCE_DIR}/excession/__main__.py" ]; then
+        printf '%s' "$EXCESSION_SOURCE_DIR"
+        return 0
+    fi
+    if [ -f "$0" ]; then
+        script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+        if [ -f "${script_dir}/excession/__main__.py" ]; then
+            printf '%s' "$script_dir"
+            return 0
+        fi
+    fi
+    return 1
+}
+
+SRC_DIR="$(resolve_source_dir || true)"
+if [ -z "$SRC_DIR" ]; then
+    TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/excession-install.XXXXXX")"
+    case "$REF" in
+        v*) ARCHIVE_URL="https://github.com/${REPO}/archive/refs/tags/${REF}.tar.gz" ;;
+        *)  ARCHIVE_URL="https://github.com/${REPO}/archive/refs/heads/${REF}.tar.gz" ;;
+    esac
+    ARCHIVE_FILE="${TMP_DIR}/excession.tar.gz"
+    say "Downloading Excession (${REF}) from ${ARCHIVE_URL} ..."
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$ARCHIVE_URL" -o "$ARCHIVE_FILE"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -qO "$ARCHIVE_FILE" "$ARCHIVE_URL"
+    else
+        die "curl or wget is required to download Excession (or clone the repo and run ./install.sh)"
+    fi
+    tar -xzf "$ARCHIVE_FILE" -C "$TMP_DIR"
+    for cand in "${TMP_DIR}"/*; do
+        if [ -f "${cand}/excession/__main__.py" ]; then
+            SRC_DIR="$cand"
+            break
+        fi
+    done
+    [ -n "$SRC_DIR" ] || die "Downloaded archive did not contain excession/__main__.py"
+fi
+
+if [ -e "${BIN_DIR}/exc" ] || [ -L "${BIN_DIR}/exc" ]; then
+    if ! is_managed_launcher "${BIN_DIR}/exc" && [ "$FORCE" != "1" ]; then
+        die "Refusing to overwrite existing ${BIN_DIR}/exc (not managed by Excession install.sh; e.g. pipx or standalone binary). Remove it or re-run with --force."
+    fi
+fi
+
+mkdir -p "$DATA_DIR" "$BIN_DIR"
+rm -rf "${DATA_DIR}/excession" "${DATA_DIR}/examples"
+cp -R "${SRC_DIR}/excession" "${DATA_DIR}/excession"
+find "${DATA_DIR}/excession" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
+if [ -d "${SRC_DIR}/examples" ]; then
+    cp -R "${SRC_DIR}/examples" "${DATA_DIR}/examples"
+fi
+for meta in LICENSE NOTICE AUTHORS.md; do
+    if [ -f "${SRC_DIR}/${meta}" ]; then
+        cp "${SRC_DIR}/${meta}" "${DATA_DIR}/${meta}"
+    fi
+done
+if [ -f "${SRC_DIR}/uninstall.sh" ]; then
+    cp "${SRC_DIR}/uninstall.sh" "${DATA_DIR}/uninstall.sh"
+    chmod 755 "${DATA_DIR}/uninstall.sh"
+fi
+
+sh_quote() {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+Q_DATA_DIR="$(sh_quote "$DATA_DIR")"
+Q_PY="$(sh_quote "$PY")"
+
+rm -f "${BIN_DIR}/exc"
+cat > "${BIN_DIR}/exc" <<EOF
+#!/bin/sh
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Managed by Excession install.sh
+set -eu
+EXC_DATA_DIR=${Q_DATA_DIR}
+EXC_PY=${Q_PY}
+if [ ! -x "\$EXC_PY" ]; then
+    printf 'error: Python interpreter not found at %s (it may have moved or been updated). Re-run install.sh.\n' "\$EXC_PY" >&2
+    exit 1
+fi
+export PYTHONPATH="\${EXC_DATA_DIR}\${PYTHONPATH:+:\$PYTHONPATH}"
+exec "\$EXC_PY" -m excession "\$@"
+EOF
+chmod 755 "${BIN_DIR}/exc"
+
+say "Installed Excession to ${DATA_DIR}"
+say "Launcher created at ${BIN_DIR}/exc"
+say ""
+
+"${BIN_DIR}/exc" hw || true
+
+case ":${PATH:-}:" in
+    *":${BIN_DIR}:"*)
+        say ""
+        say "Ready! Try:"
+        say "  exc run ${DATA_DIR}/examples/hello.exc"
+        ;;
+    *)
+        say ""
+        say "Add ${BIN_DIR} to your PATH to run 'exc' from anywhere:"
+        say "  bash/zsh: echo 'export PATH=\"${BIN_DIR}:\$PATH\"' >> ~/.profile"
+        say "  zsh:      echo 'export PATH=\"${BIN_DIR}:\$PATH\"' >> ~/.zshrc"
+        say "  fish:     fish_add_path ${BIN_DIR}"
+        say ""
+        say "Or run right now:"
+        say "  ${BIN_DIR}/exc run ${DATA_DIR}/examples/hello.exc"
+        ;;
+esac
