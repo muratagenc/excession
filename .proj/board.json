@@ -1,5 +1,5 @@
 {
- "next_id": 22,
+ "next_id": 23,
  "stories": [
   {
    "id": 1,
@@ -284,6 +284,20 @@
     "editors",
     "debate",
     "dx"
+   ],
+   "status": "backlog",
+   "created": "2026-12-05",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 22,
+   "title": "README-1: better README.md (debate team; after Step 2 + IDE-1)",
+   "points": 3,
+   "tags": [
+    "docs",
+    "debate",
+    "launch"
    ],
    "status": "backlog",
    "created": "2026-12-05",
