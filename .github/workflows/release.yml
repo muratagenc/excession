@@ -71,8 +71,10 @@ jobs:
           if ($out -ne "Hello from Excession 0.1!") { throw "Unexpected output: $out" }
           .\dist\exc.exe run examples\trading_rule.exc
           .\dist\exc.exe explain E040 | Out-Null
-          $jsonLine = (& .\dist\exc.exe check --format=json examples\money.exc | Select-Object -First 1)
-          if ($LASTEXITCODE -eq 0) { throw "Expected money.exc check to fail with E040" }
+          $checkOut = & .\dist\exc.exe check --format=json examples\money.exc
+          $checkCode = $LASTEXITCODE   # read before any pipeline: Select-Object -First stops the exe and loses its exit code
+          $jsonLine = $checkOut | Select-Object -First 1
+          if ($checkCode -eq 0) { throw "Expected money.exc check to fail with E040" }
           $diag = $jsonLine | ConvertFrom-Json
           if ($diag.code -ne "E040") { throw "Expected E040, got $($diag.code)" }
           $hw = (& .\dist\exc.exe hw --no-save --json) | ConvertFrom-Json
@@ -147,8 +149,10 @@ jobs:
           if ($out -ne "Hello from Excession 0.1!") { throw "Unexpected output: $out" }
           .\dist\exc.exe run examples\trading_rule.exc
           .\dist\exc.exe explain E040 | Out-Null
-          $jsonLine = (& .\dist\exc.exe check --format=json examples\money.exc | Select-Object -First 1)
-          if ($LASTEXITCODE -eq 0) { throw "Expected money.exc check to fail with E040" }
+          $checkOut = & .\dist\exc.exe check --format=json examples\money.exc
+          $checkCode = $LASTEXITCODE   # read before any pipeline: Select-Object -First stops the exe and loses its exit code
+          $jsonLine = $checkOut | Select-Object -First 1
+          if ($checkCode -eq 0) { throw "Expected money.exc check to fail with E040" }
           $diag = $jsonLine | ConvertFrom-Json
           if ($diag.code -ne "E040") { throw "Expected E040, got $($diag.code)" }
           $hw = (& .\dist\exc.exe hw --no-save --json) | ConvertFrom-Json

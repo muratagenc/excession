@@ -238,7 +238,8 @@ def build_deb(output_dir: Path, *, package: str = "python3-excession", architect
         output = output_dir / f"{package}_{version}-1_{architecture}.deb"
         env = dict(os.environ)
         env.setdefault("SOURCE_DATE_EPOCH", "0")
-        subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(stage), str(output)], env=env, capture_output=True, text=True, encoding="utf-8", check=True)
+        # -Zxz: Python tarfile (inspect_deb) reads xz; newer dpkg-deb defaults to zstd, which it cannot read
+        subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "--build", str(stage), str(output)], env=env, capture_output=True, text=True, encoding="utf-8", check=True)
         return output
 
 
