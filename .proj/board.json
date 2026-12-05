@@ -1,5 +1,5 @@
 {
- "next_id": 21,
+ "next_id": 22,
  "stories": [
   {
    "id": 1,
@@ -272,6 +272,21 @@
    ],
    "status": "backlog",
    "created": "2026-12-02",
+   "done": null,
+   "sprint": null
+  },
+  {
+   "id": 21,
+   "title": "IDE-1: Excession IDE + editor plugins (decide plan; build grammar + minimal VS Code extension)",
+   "points": 8,
+   "tags": [
+    "ide",
+    "editors",
+    "debate",
+    "dx"
+   ],
+   "status": "backlog",
+   "created": "2026-12-05",
    "done": null,
    "sprint": null
   }

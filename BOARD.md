@@ -6,7 +6,7 @@ Definition of done: tests pass · docs updated · asked "should this be in the s
 
 **Sprint 1** 2026-12-02 → 2026-12-09: Excession 0.0 spec + scorecard, 0.1 compiler, 0.2 effects/units/contracts — 11/19 points done
 
-## backlog (13)
+## backlog (14)
 - #6 Step 3 (0.3): typed subset -> C, benchmarks (13 pt) [debate]
 - #9 Step 1c (0.1): Native packaging (APT/RPM/Homebrew/winget/Docker/Nix) & release automation (P1-7) (5 pt) [core, 0.1, packaging, debate]
 - #10 Phase 1b (0.1.1): Baseline B1-B4/L2/L3 benchmarks & calibrated process `par` (P1-5/P1-6) (8 pt) [core, 0.1.1, concurrency, benchmarks]
@@ -20,6 +20,7 @@ Definition of done: tests pass · docs updated · asked "should this be in the s
 - #18 Track Q (0.6): Linear `Qubit`, `quantum fn`, OpenQASM 3 / QIR Base, statevector simulator & QPU plugins (13 pt) [track-q, 0.6, quantum]
 - #19 Track C (0.7): `mode certified`, `Neural`/`Egress`/`Consent`, SMT `exc prove`, MISRA C/CompCert & SBOM (13 pt) [track-c, 0.7, certified, safety]
 - #20 Track H (0.8) & Core 1.0: Reversible skins (es/tr/hi/voice), H1-H3 RCT, Core 1.0 compatibility & conformance (13 pt) [track-h, 0.8, 1.0, human-interface]
+- #21 IDE-1: Excession IDE + editor plugins (decide plan; build grammar + minimal VS Code extension) (8 pt) [ide, editors, debate, dx]
 
 ## todo (1)
 - #5 Step 2 (0.2): effects, money/units, contracts (8 pt) [debate] · sprint 1
