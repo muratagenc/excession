@@ -36,7 +36,8 @@ printf '%s\n' 'Version-source diff to be committed:'
 git diff -- excession/__init__.py pyproject.toml
 python3 -m unittest discover -s tests -t .
 git add excession/__init__.py pyproject.toml
-git commit -m "Release Excession $VERSION"
+# The version may already be X.Y.Z (first release): then there is nothing to commit, tag HEAD as it is.
+git diff --cached --quiet || git commit -m "Release Excession $VERSION"
 git tag -a "v$VERSION" -m "Excession $VERSION"
 # If this push fails no tag has been sent. If the tag push fails, rerun only the final command after review.
 git push origin HEAD
