@@ -102,6 +102,11 @@ def _zero_div_error(file: str, line: int, col: int, op: str) -> GencaiError:
     ])
 
 
+def exc_zero_div(file: str, line: int, col: int, op: str) -> Any:
+    """Raise E031 from inline-lowered `/`, `div`, `mod` (perf-1, D-051)."""
+    raise _zero_div_error(file, line, col, op)
+
+
 def exc_truediv(a: Any, b: Any, file: str, line: int, col: int) -> Any:
     if isinstance(b, (int, float, Decimal)) and not isinstance(b, bool) and b == 0:
         raise _zero_div_error(file, line, col, "/")
@@ -159,8 +164,10 @@ class ExcRecord:
 
     def __init__(self, **kwargs: Any) -> None:
         attrs = self._exc_attrs or self._exc_fields
+        # perf-1 (D-051): no copy here. Generated code copies every non-fresh argument (D-033), so copying
+        # again doubled the cost and made nested records O(depth * size).
         for attr in attrs:
-            setattr(self, attr, exc_copy(kwargs[attr]))
+            setattr(self, attr, kwargs[attr])
 
     def _exc_clone(self) -> ExcRecord:
         cls = type(self)
@@ -212,6 +219,13 @@ def exc_copy(val: Any) -> Any:
     if isinstance(val, ExcRecord):
         return val._exc_clone()
     return val
+
+
+def exc_copy_flat(val: Any) -> Any:
+    """Copy of a List of scalars (perf-1, D-051): elements are immutable, so a shallow ExcList copy is exact."""
+    if type(val) is ExcList:
+        return ExcList(val)
+    return exc_copy(val)
 
 
 def exc_index_ref(
@@ -577,6 +591,10 @@ def make_runtime_env() -> dict[str, Any]:
         "_exc_truediv": exc_truediv,
         "_exc_div": exc_div,
         "_exc_mod": exc_mod,
+        "_exc_zero_div": exc_zero_div,
+        "_exc_len": len,
+        "_exc_copy_flat": exc_copy_flat,
+        "_exc_list_append": list.append,
         "_exc_percent_of": exc_percent_of,
         "_exc_range": exc_range,
         "_exc_copy": exc_copy,

@@ -8,6 +8,7 @@ Enforces D-033 value semantics (`_exc_copy` on bindings, calls, returns, loops).
 from __future__ import annotations
 
 import ast
+import copy
 import keyword
 
 from gencai.ast_nodes import (
@@ -56,6 +57,54 @@ _I64_MIN = -(1 << 63)
 _I64_MAX = (1 << 63) - 1
 
 
+def _has_call(node: object) -> bool:
+    """True if a gencai expression contains a call anywhere (calls may mutate live list/record slots)."""
+    if isinstance(node, CallExpr):
+        return True
+    if isinstance(node, Expr):
+        return any(_has_call(v) for v in vars(node).values())
+    if isinstance(node, (list, tuple)):
+        return any(_has_call(v) for v in node)
+    return False
+
+
+def _is_stable(node: Expr) -> bool:
+    """Literal or plain variable: reading it twice, or later, gives the same value when no call runs between."""
+    return isinstance(node, (IntLit, FloatLit, BoolLit, StrLit, Ident))
+
+
+_READONLY_METHODS = frozenset({"length", "is_empty", "contains"})
+
+
+def _root_name(expr: Expr) -> str | None:
+    while isinstance(expr, (IndexExpr, FieldExpr)):
+        expr = expr.target
+    return expr.name if isinstance(expr, Ident) else None
+
+
+def _walk(node: object):
+    """Every gencai AST node under `node` (statements, branches and expressions)."""
+    if isinstance(node, (list, tuple)):
+        for v in node:
+            yield from _walk(v)
+        return
+    if not hasattr(node, "__dataclass_fields__") or isinstance(node, Span):
+        return
+    yield node
+    for v in vars(node).values():
+        yield from _walk(v)
+
+
+def _chain_indices(expr: Expr) -> list[Expr]:
+    """Index expressions of an `a[i].f[j]...` chain (outermost first)."""
+    out: list[Expr] = []
+    while isinstance(expr, (IndexExpr, FieldExpr)):
+        if isinstance(expr, IndexExpr):
+            out.append(expr.index)
+        expr = expr.target
+    return out
+
+
 def _mangle(name: str) -> str:
     if name in PY_RESERVED or name.startswith("_exc_") or name.startswith("_u_"):
         return f"_u_{name}"
@@ -102,17 +151,56 @@ class CodeGenerator:
         self.records = checked.records
         self.functions = checked.functions
         self.current_fn: FnInfo | None = None
+        self._tmp_n = 0
+        # perf-1 (D-051): ids of expressions whose emitted value is already a fresh, unaliased copy
+        # (user-fn result, record constructor, list literal, copying index read). Copying it again is a no-op.
+        self._fresh: set[int] = set()
+        self._checked_scalar: set[int] = set()  # ids of emitted `_exc_check_any(..., scalar)` calls
         self.top_vars: set[str] = {
             s.name for s in self.program.stmts if isinstance(s, LetStmt) and s.mutable
         }
+        self.readonly_fns = self._find_readonly_fns()
+
+    def _find_readonly_fns(self) -> set[str]:
+        """perf-1 (D-051): user functions that, including every user function they call, never change a
+        top-level `var` (assignment, index/field store, or a list method other than length/is_empty/contains).
+        Parameters are immutable (E011), so such a callee cannot observe the difference between a copy of a
+        caller's list/record and the live value: the argument can be passed without the D-033 copy."""
+        decls = {st.name: st for st in self.program.stmts if isinstance(st, FnDecl)}
+        writes: dict[str, bool] = {}
+        calls: dict[str, set[str]] = {}
+        for name, decl in decls.items():
+            w, c = False, set()
+            for node in _walk(decl.body):
+                if isinstance(node, AssignStmt) and _root_name(node.target) in self.top_vars:
+                    w = True
+                elif isinstance(node, CallExpr):
+                    if isinstance(node.callee, Ident):
+                        c.add(node.callee.name)
+                    elif isinstance(node.callee, FieldExpr) and node.callee.field not in _READONLY_METHODS \
+                            and _root_name(node.callee.target) in self.top_vars:
+                        w = True
+            writes[name], calls[name] = w, c
+        ro = {n for n, w in writes.items() if not w}
+        changed = True
+        while changed:
+            changed = False
+            for n in list(ro):
+                if any(c in decls and c not in ro for c in calls[n]):
+                    ro.discard(n)
+                    changed = True
+        return ro
 
     def _ty(self, expr: Expr) -> Ty:
         return self.expr_types.get(id(expr), TY_UNKNOWN)
 
     def _copy(self, val: ast.expr, src: Expr, span: Span) -> ast.expr:
         """D-033 copy, elided when the checker proved an immutable scalar type (perf-1, D-050)."""
-        if self._ty(src).kind in _SCALAR_KINDS:
+        if self._ty(src).kind in _SCALAR_KINDS or id(src) in self._fresh or id(val) in self._checked_scalar:
             return val
+        ty = self._ty(src)
+        if ty.kind == "List" and ty.elem is not None and ty.elem.kind in _SCALAR_KINDS:
+            return _call_helper("_exc_copy_flat", [val], span)
         return _call_helper("_exc_copy", [val], span)
 
     def _maybe_check_any(
@@ -128,11 +216,14 @@ class CodeGenerator:
             and expected_ty is not None
             and expected_ty.kind not in ("Any", "Unknown", "Void")
         ):
-            return _call_helper(
+            checked = _call_helper(
                 "_exc_check_any",
                 [val_ast, _const(expected_ty.runtime_spec(), span), *self._span_args(span)],
                 span,
             )
+            if expected_ty.kind in _SCALAR_KINDS:
+                self._checked_scalar.add(id(checked))
+            return checked
         return val_ast
 
     def _record_field_attr(self, target: Expr, field: str) -> str:
@@ -149,6 +240,8 @@ class CodeGenerator:
                 ctx=ast.Load(),
             )
             _loc(idx_span_tuple, idx_sp)
+            if self._ty(expr.target).kind == "List":
+                return self._inline_index(expr, lambda: self._emit_place(expr.target), expr_name, idx_span_tuple)
             return _call_helper(
                 "_exc_index_ref",
                 [
@@ -170,6 +263,27 @@ class CodeGenerator:
             return attr
         return self._emit_expr(expr)
 
+    def _inline_index(self, expr: IndexExpr, base, expr_name: str, idx_span_tuple: ast.expr) -> ast.expr:
+        """`s[i] if 0 <= i < len(s) else _exc_index_ref(...)` (live slot, no copy; same E050 on failure).
+        Receiver is evaluated before the index, as in the helper call (perf-1, D-051)."""
+        sp = expr.span
+        direct_seq = isinstance(expr.target, Ident) and not _has_call(expr.index)
+        s_ = _mangle(expr.target.name) if direct_seq else self._tmp()  # type: ignore[union-attr]
+        seq_ref = lambda: _name(s_, sp)  # noqa: E731
+        if _is_stable(expr.index):
+            idx_first, idx_ref = self._emit_expr(expr.index), (lambda: self._emit_expr(expr.index))
+        else:
+            i_ = self._tmp()
+            idx_first = _loc(ast.NamedExpr(target=_name(i_, sp, ast.Store()), value=self._emit_expr(expr.index)), sp)
+            idx_ref = lambda: _name(i_, sp)  # noqa: E731
+        bounds = _loc(ast.Compare(left=_const(0, sp), ops=[ast.LtE(), ast.Lt()],
+                                  comparators=[idx_first, _call_helper("_exc_len", [seq_ref()], sp)]), sp)
+        test = bounds if direct_seq else _loc(ast.BoolOp(op=ast.And(), values=[self._bind(s_, base(), sp), bounds]), sp)
+        body = _loc(ast.Subscript(value=seq_ref(), slice=idx_ref(), ctx=ast.Load()), sp)
+        slow = _call_helper("_exc_index_ref", [
+            seq_ref(), idx_ref(), *self._span_args(sp), _const(expr_name, sp), copy.deepcopy(idx_span_tuple)], sp)
+        return _loc(ast.IfExp(test=test, body=body, orelse=slow), sp)
+
     def _emit_typed_arith(self, expr: Expr, op: str, kind: str, sp: Span) -> ast.expr:
         """perf-1 (D-050): Float+-* is plain IEEE-754 (same as the helper); Int+-* keeps the E030 check inline."""
         pyop = {"+": ast.Add(), "-": ast.Sub(), "*": ast.Mult()}[op]
@@ -185,6 +299,95 @@ class CodeGenerator:
         ), sp)
         overflow = _call_helper("_exc_check_i64", [_name("_exc_t", sp), *self._span_args(sp)], sp)
         return _loc(ast.IfExp(test=in_range, body=_name("_exc_t", sp), orelse=overflow), sp)
+
+    def _tmp(self) -> str:
+        """Fresh temp name per emit site, so nested inline checks never clobber each other (perf-1, D-051)."""
+        self._tmp_n += 1
+        return f"_exc_t{self._tmp_n}"
+
+    @staticmethod
+    def _bind(name: str, val: ast.expr, sp: Span) -> ast.expr:
+        """`((name := val) or True)`: binds left-to-right inside a test without depending on truthiness."""
+        walrus = _loc(ast.NamedExpr(target=_name(name, sp, ast.Store()), value=val), sp)
+        return _loc(ast.BoolOp(op=ast.Or(), values=[walrus, _const(True, sp)]), sp)
+
+    def _emit_typed_divmod(self, expr: Expr, op: str, kind: str, sp: Span) -> ast.expr:
+        """perf-1 (D-051): Float `/`, Int `div`/`mod` inline. Left operand is evaluated before the right one,
+        E031 on a zero divisor (same span/message as the helper), E030 on Int overflow (MIN div -1)."""
+        pyop = {"/": ast.Div(), "div": ast.FloorDiv(), "mod": ast.Mod()}[op]
+        rhs = expr.right
+        if isinstance(rhs, (IntLit, FloatLit)) and rhs.value not in (0, -1):
+            # Non-zero literal divisor (and not -1): no zero check, Int result provably in range.
+            return _loc(ast.BinOp(left=self._emit_expr(expr.left), op=pyop, right=self._emit_expr(rhs)), sp)
+        b = self._tmp()
+        nonzero = _loc(ast.Compare(
+            left=_loc(ast.NamedExpr(target=_name(b, sp, ast.Store()), value=self._emit_expr(rhs)), sp),
+            ops=[ast.NotEq()], comparators=[_const(0, sp)]), sp)
+        if _is_stable(expr.left) and not _has_call(rhs):
+            # Literal or variable on the left and a call-free divisor: evaluation order is unobservable.
+            test, left = nonzero, self._emit_expr(expr.left)
+        else:
+            a = self._tmp()
+            test = _loc(ast.BoolOp(op=ast.And(), values=[self._bind(a, self._emit_expr(expr.left), sp), nonzero]), sp)
+            left = _name(a, sp)
+        raw = _loc(ast.BinOp(left=left, op=pyop, right=_name(b, sp)), sp)
+        if kind == "Int":
+            r = self._tmp()
+            in_range = _loc(ast.Compare(
+                left=_const(_I64_MIN, sp), ops=[ast.LtE(), ast.LtE()],
+                comparators=[_loc(ast.NamedExpr(target=_name(r, sp, ast.Store()), value=raw), sp),
+                             _const(_I64_MAX, sp)]), sp)
+            overflow = _call_helper("_exc_check_i64", [_name(r, sp), *self._span_args(sp)], sp)
+            raw = _loc(ast.IfExp(test=in_range, body=_name(r, sp), orelse=overflow), sp)
+        zero = _call_helper("_exc_zero_div", [*self._span_args(sp), _const(op, sp)], sp)
+        return _loc(ast.IfExp(test=test, body=raw, orelse=zero), sp)
+
+    def _emit_read_base(self, target: Expr, later: list[Expr]) -> ast.expr:
+        """Receiver of a scalar read. A live slot (no D-033 copy) is safe only when no call runs after the slot
+        is taken (sonnet's aliasing rule, D-051); otherwise keep the copying read."""
+        if isinstance(target, (IndexExpr, FieldExpr)) and not _has_call(later + _chain_indices(target)):
+            return self._emit_place(target)
+        return self._emit_expr(target)
+
+    def _emit_scalar_index_set(self, stmt: AssignStmt, val: ast.expr, expr_name: str) -> ast.stmt | None:
+        """perf-1 (D-051): `xs[i] = v` on List[scalar] with no calls anywhere in the statement:
+        inline bounds test, helper (same E050) only when out of range. Without calls, evaluation order is
+        unobservable, so the helper's receiver -> index -> value order is kept."""
+        tgt = stmt.target
+        assert isinstance(tgt, IndexExpr)
+        tty = self._ty(tgt.target)
+        if not (tty.kind == "List" and tty.elem is not None and tty.elem.kind in _SCALAR_KINDS):
+            return None
+        if _has_call(stmt.value) or _has_call(tgt.index) or _has_call(_chain_indices(tgt.target)):
+            return None
+        sp, tsp = stmt.span, tgt.span
+        if isinstance(tgt.target, Ident):
+            seq_first, seq = self._emit_expr(tgt.target), (lambda: self._emit_expr(tgt.target))
+        else:
+            sn = self._tmp()
+            seq_first = _loc(ast.NamedExpr(target=_name(sn, sp, ast.Store()), value=self._emit_place(tgt.target)), sp)
+            seq = lambda: _name(sn, sp)  # noqa: E731
+        if _is_stable(tgt.index):
+            idx_first, idx = self._emit_expr(tgt.index), (lambda: self._emit_expr(tgt.index))
+        else:
+            iname = self._tmp()
+            idx_first = _loc(ast.NamedExpr(target=_name(iname, sp, ast.Store()), value=self._emit_expr(tgt.index)), sp)
+            idx = lambda: _name(iname, sp)  # noqa: E731
+        # Receiver first, then index (same order as the helper call).
+        if isinstance(tgt.target, Ident):
+            bounds = ast.Compare(left=_const(0, sp), ops=[ast.LtE(), ast.Lt()],
+                                 comparators=[idx_first, _call_helper("_exc_len", [seq_first], sp)])
+        else:
+            bounds = ast.BoolOp(op=ast.And(), values=[
+                self._bind(sn, seq_first.value, sp),  # type: ignore[attr-defined]
+                _loc(ast.Compare(left=_const(0, sp), ops=[ast.LtE(), ast.Lt()],
+                                 comparators=[idx_first, _call_helper("_exc_len", [seq()], sp)]), sp)])
+        _loc(bounds, sp)
+        store = _loc(ast.Subscript(value=seq(), slice=idx(), ctx=ast.Store()), tsp)
+        slow = _call_helper("_exc_index_set",
+                            [seq(), idx(), copy.deepcopy(val), *self._span_args(tsp), _const(expr_name, tsp)], sp)
+        return _loc(ast.If(test=bounds, body=[_loc(ast.Assign(targets=[store], value=val), sp)],
+                           orelse=[_loc(ast.Expr(value=slow), sp)]), sp)
 
     def _span_args(self, span: Span) -> list[ast.expr]:
         return [
@@ -339,6 +542,9 @@ class CodeGenerator:
                 return [assign]
             if isinstance(stmt.target, IndexExpr):
                 expr_name = stmt.target.target.name if isinstance(stmt.target.target, Ident) else ""
+                fast = self._emit_scalar_index_set(stmt, val, expr_name)
+                if fast is not None:
+                    return [fast]
                 call = _call_helper(
                     "_exc_index_set",
                     [
@@ -498,6 +704,7 @@ class CodeGenerator:
                 ctx=ast.Load(),
             )
             _loc(lst, sp)
+            self._fresh.add(id(expr))
             return _call_helper("ExcList", [lst], sp)
 
         if isinstance(expr, UnaryOp):
@@ -564,6 +771,8 @@ class CodeGenerator:
             lk, rk = self._ty(expr.left).kind, self._ty(expr.right).kind
             if op in ("+", "-", "*") and lk == rk and lk in ("Int", "Float"):
                 return self._emit_typed_arith(expr, op, lk, sp)
+            if lk == rk and ((op == "/" and lk == "Float") or (op in ("div", "mod") and lk == "Int")):
+                return self._emit_typed_divmod(expr, op, lk, sp)
             helper_map = {
                 "+": "_exc_add",
                 "-": "_exc_sub",
@@ -586,6 +795,12 @@ class CodeGenerator:
                 ctx=ast.Load(),
             )
             _loc(idx_span_tuple, idx_sp)
+            tty = self._ty(expr.target)
+            if tty.kind == "List" and tty.elem is not None and tty.elem.kind in _SCALAR_KINDS:
+                # perf-1 (D-051): List[scalar] read inline; bounds failure goes to the same E050 helper.
+                return self._inline_index(expr, lambda: self._emit_read_base(expr.target, [expr.index]),
+                                          expr_name, idx_span_tuple)
+            self._fresh.add(id(expr))
             return _call_helper(
                 "_exc_index_get",
                 [
@@ -599,8 +814,9 @@ class CodeGenerator:
             )
 
         if isinstance(expr, FieldExpr):
+            scalar = self._ty(expr).kind in _SCALAR_KINDS
             attr = ast.Attribute(
-                value=self._emit_expr(expr.target),
+                value=self._emit_read_base(expr.target, []) if scalar else self._emit_expr(expr.target),
                 attr=self._record_field_attr(expr.target, expr.field),
                 ctx=ast.Load(),
             )
@@ -637,6 +853,15 @@ class CodeGenerator:
                 call = ast.Call(func=attr, args=py_args, keywords=py_kws)
                 _loc(call, sp)
                 return call
+            fld = expr.callee.field
+            if recv_ty.kind == "List" and fld == "length" and not expr.args:
+                # perf-1 (D-051): typed List values are always ExcList (check_any converts), so length == len.
+                return _call_helper("_exc_len", [self._emit_read_base(expr.callee.target, [])], sp)
+            if (recv_ty.kind == "List" and fld == "append" and len(expr.args) == 1 and expr.args[0].name is None
+                    and recv_ty.elem is not None and recv_ty.elem.kind in _SCALAR_KINDS):
+                a0 = expr.args[0]
+                val = self._maybe_check_any(self._emit_expr(a0.value), self._ty(a0.value), recv_ty.elem, a0.span)
+                return _call_helper("_exc_list_append", [self._emit_place(expr.callee.target), val], sp)
             is_mutating_list = recv_ty.kind == "List" and expr.callee.field in ("append", "pop")
             recv_ast = (
                 self._emit_place(expr.callee.target)
@@ -700,6 +925,7 @@ class CodeGenerator:
                         )
                         val = self._copy(raw_v, a.value, a.span)
                         kws.append(_loc(ast.keyword(arg=_mangle(fname), value=val), a.span))
+                self._fresh.add(id(expr))
                 return _call_helper(_mangle(name), [], sp, keywords=kws)
 
             # User-defined function or Python Any callable: copy arguments per D-033 and check `Any` per D-009.
@@ -719,13 +945,21 @@ class CodeGenerator:
                         expected_p = param_ty_by_name.get(a.name)
                     elif idx < len(fn_info.param_types):
                         expected_p = fn_info.param_types[idx]
-                raw_v = self._maybe_check_any(self._emit_expr(a.value), self._ty(a.value), expected_p, a.span)
-                val = self._copy(raw_v, a.value, a.span)
+                if (name in self.readonly_fns and self._ty(a.value).kind in ("List", "Record")
+                        and _root_name(a.value) is not None
+                        and not _has_call([b.value for b in expr.args[idx + 1:]] + _chain_indices(a.value))):
+                    # perf-1 (D-051): read-only callee, no call can run before it starts: pass the live value.
+                    val = self._emit_place(a.value)
+                else:
+                    raw_v = self._maybe_check_any(self._emit_expr(a.value), self._ty(a.value), expected_p, a.span)
+                    val = self._copy(raw_v, a.value, a.span)
                 if a.name is not None:
                     kw_name = _mangle(a.name) if is_user_fn else a.name
                     copied_kws.append(_loc(ast.keyword(arg=kw_name, value=val), a.span))
                 else:
                     copied_pos.append(val)
+            if is_user_fn:
+                self._fresh.add(id(expr))  # every user-fn `return` copies (D-033)
             return _call_helper(_mangle(name), copied_pos, sp, keywords=copied_kws)
 
         # General callable expression

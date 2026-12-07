@@ -69,6 +69,35 @@ class TokenStream:
         return "".join(t.text for t in self.tokens)
 
 
+# perf-1 (D-051): operator tables built once, not on every character of the loop.
+_TWO_OPS = {
+    "..": "DOTDOT",
+    "==": "EQEQ",
+    "!=": "BANGEQ",
+    "<=": "LTEQ",
+    ">=": "GTEQ",
+    "->": "ARROW",
+    "//": "SLASHSLASH",
+}
+_SINGLE_OPS = {
+    "+": "PLUS",
+    "-": "MINUS",
+    "*": "STAR",
+    "/": "SLASH",
+    "%": "PERCENT",
+    "=": "EQ",
+    "<": "LT",
+    ">": "GT",
+    "(": "LPAREN",
+    ")": "RPAREN",
+    "[": "LBRACKET",
+    "]": "RBRACKET",
+    ",": "COMMA",
+    ".": "DOT",
+    ":": "COLON",
+}
+
+
 def lex(
     source: str,
     file: str = "<input>",
@@ -420,44 +449,18 @@ def lex(
             continue
 
         two = source[i:i + 2]
-        two_ops = {
-            "..": "DOTDOT",
-            "==": "EQEQ",
-            "!=": "BANGEQ",
-            "<=": "LTEQ",
-            ">=": "GTEQ",
-            "->": "ARROW",
-            "//": "SLASHSLASH",
-        }
-        if two in two_ops:
-            emit(two_ops[two], two, line, col, line, col + 2, is_trivia=False)
+        if two in _TWO_OPS:
+            emit(_TWO_OPS[two], two, line, col, line, col + 2, is_trivia=False)
             i += 2
             col += 2
             continue
 
-        single_ops = {
-            "+": "PLUS",
-            "-": "MINUS",
-            "*": "STAR",
-            "/": "SLASH",
-            "%": "PERCENT",
-            "=": "EQ",
-            "<": "LT",
-            ">": "GT",
-            "(": "LPAREN",
-            ")": "RPAREN",
-            "[": "LBRACKET",
-            "]": "RBRACKET",
-            ",": "COMMA",
-            ".": "DOT",
-            ":": "COLON",
-        }
-        if ch in single_ops:
+        if ch in _SINGLE_OPS:
             if ch in ("(", "["):
                 bracket_depth += 1
             elif ch in (")", "]") and bracket_depth > 0:
                 bracket_depth -= 1
-            emit(single_ops[ch], ch, line, col, line, col + 1, is_trivia=False)
+            emit(_SINGLE_OPS[ch], ch, line, col, line, col + 1, is_trivia=False)
             i += 1
             col += 1
             continue

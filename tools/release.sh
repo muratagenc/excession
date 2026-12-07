@@ -13,7 +13,7 @@ done
 [ -n "$VERSION" ] || { printf 'Usage: %s [--dry-run] X.Y.Z\n' "$0" >&2; exit 2; }
 if [ "$DRY" -eq 1 ]; then
     printf 'DRY RUN %s: no files, commands, tests, commits, tags, network calls or credentials.\n' "$VERSION"
-    printf 'Would validate X.Y.Z and a clean tree, update __init__.py + pyproject.toml, run all tests,\n'
+    printf 'Would validate X.Y.Z and a clean tree, update gencai/__init__.py (one version source), run all tests,\n'
     printf 'show the version diff, commit, create annotated tag v%s, push the branch, then push only that tag.\n' "$VERSION"
     printf 'Any failure before the final push leaves no pushed tag. Push CI never publishes.\n'
     exit 0

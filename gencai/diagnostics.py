@@ -227,6 +227,11 @@ class GencaiError(Exception):
         self.diagnostics = diagnostics
         super().__init__(diagnostics[0].message if diagnostics else "gencai error")
 
+    def __reduce__(self):  # noqa: ANN204
+        # perf-1 (D-051): rebuild from the diagnostics, not the message string, so the error survives pickling
+        # (a `par` worker raising it would otherwise break the pool's result thread).
+        return (type(self), (self.diagnostics,))
+
 
 @dataclass(frozen=True)
 class CatalogEntry:

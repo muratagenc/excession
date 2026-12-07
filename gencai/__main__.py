@@ -20,15 +20,7 @@ import json
 import sys
 
 from gencai import __version__
-from gencai.compiler import check_file, run_file
-from gencai.diagnostics import ERROR_CATALOG, format_explain
-from gencai.hwprofile import (
-    default_hw_path,
-    detect_hardware,
-    format_explain as format_hw_explain,
-    format_summary as format_hw_summary,
-    save_profile,
-)
+# perf-1 (D-051): command modules are imported inside the command that needs them (faster `gencai run`).
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -120,9 +112,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "run":
-        from gencai.tune import first_run_hint
+        from gencai.compiler import run_file
 
-        first_run_hint()
+        if sys.stderr.isatty() and sys.stdin.isatty():  # the tip is interactive-only; skip importing tune otherwise
+            from gencai.tune import first_run_hint
+
+            first_run_hint()
         res = run_file(args.file, capture_stdout=False)
         if not res.ok:
             print(res.render_errors(args.format), file=sys.stderr)
@@ -130,6 +125,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "check":
+        from gencai.compiler import check_file
+
         res = check_file(args.file)
         if not res.ok:
             out = res.render_errors(args.format)
@@ -139,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "explain":
+        from gencai.diagnostics import ERROR_CATALOG, format_explain
+
         text = format_explain(args.code)
         if text is None:
             codes = ", ".join(sorted(ERROR_CATALOG.keys()))
@@ -151,6 +150,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "hw":
+        from gencai.hwprofile import (
+            default_hw_path,
+            detect_hardware,
+            format_explain as format_hw_explain,
+            format_summary as format_hw_summary,
+            save_profile,
+        )
+
         profile = detect_hardware()
         saved_path = None
         if not args.no_save:

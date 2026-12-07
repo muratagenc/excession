@@ -1,0 +1,25 @@
+# gencai changelog
+
+gencai is created and owned by Murat A. Genc (@muratagenc), its lead designer. Speed numbers here are only those
+in SCORECARD.md §6.
+
+## 0.1.1 (unreleased; perf-1 done, perf-2 with `par` still to come)
+
+Language: no change. Every program prints the same output and the same errors as in 0.1.0.
+
+- Faster generated code (D-050, D-051): typed arithmetic, division and index operations are emitted inline,
+  with the same E030/E031/E050 errors at the same positions. Values that are already fresh are not copied again,
+  and records no longer copy their fields twice. B1–B4 geomean vs CPython: 30.17× in 0.1.0, 2.92× now
+  (SCORECARD §6). The 1.5× budget is not met yet.
+- Compile cache for `gencai run` (D-051): unchanged programs skip lex/parse/check/codegen. It lives in the
+  `cache_dir` setting or the user cache folder. Programs with errors are never cached. `GENCAI_CACHE=off` turns
+  it off.
+- Faster start-up: commands import only what they need.
+- Benchmarks: `python3 tools/bench.py [--quick] [--l3] [--cache off|warm]` runs B1–B4, L2 and L3 against CPython
+  reference programs in `bench/`, with 95% bootstrap CIs. Raw data goes in `bench/results/`.
+- Packaging: the version lives only in `gencai/__init__.py`; `pyproject.toml` reads it (dynamic version).
+- Planned before release (perf-2): `par for` / `par map` / `par reduce` (P1-6) and the checks-off benchmark rows.
+
+## 0.1.0
+
+First public release. See decisions.md D-001..D-049.

@@ -1,0 +1,60 @@
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+# B4 fannkuch-redux (Benchmarks Game algorithm, counting permutations in rotation order), n = 9.
+# 0.1 has no `break`, so loop exits use a `going` flag.
+let n = 9
+var perm1: List[Int] = []
+var count: List[Int] = []
+var i = 0
+while i < n
+    perm1.append(i)
+    count.append(0)
+    i = i + 1
+var max_flips = 0
+var checksum = 0
+var perm_count = 0
+var r = n
+var running = true
+while running
+    while r != 1
+        count[r - 1] = r
+        r = r - 1
+    var perm = perm1
+    var flips = 0
+    var k = perm[0]
+    while k != 0
+        var lo = 0
+        var hi = k
+        while lo < hi
+            let t = perm[lo]
+            perm[lo] = perm[hi]
+            perm[hi] = t
+            lo = lo + 1
+            hi = hi - 1
+        flips = flips + 1
+        k = perm[0]
+    if flips > max_flips
+        max_flips = flips
+    if perm_count mod 2 == 0
+        checksum = checksum + flips
+    else
+        checksum = checksum - flips
+    var going = true
+    while going
+        if r == n
+            going = false
+            running = false
+        else
+            let p0 = perm1[0]
+            var j = 0
+            while j < r
+                perm1[j] = perm1[j + 1]
+                j = j + 1
+            perm1[r] = p0
+            count[r] = count[r] - 1
+            if count[r] > 0
+                going = false
+            else
+                r = r + 1
+    perm_count = perm_count + 1
+print checksum
+print "Pfannkuchen({n}) = {max_flips}"

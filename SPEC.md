@@ -535,3 +535,10 @@ Read by `gencai/settings.py` (`load_settings`, read-only, never raises). Precede
 `gencai tune`, never edited) > defaults. Keys (schema_version 1): `workers` int 1..1024 or null (used by `par`
 from 0.1.1), `gpu` `"auto"|"off"` (used from 0.5), `cache_dir` absolute path or null. Bad values warn once and
 use the default. No setting changes the meaning of a program, only where/how it runs.
+
+**Compile cache (D-051, perf-1).** `gencai run` stores the compiled code of a program that passed every check
+in `<cache_dir or user cache folder>/compile/` and reuses it while the source text, the file path as typed, the
+gencai version, the compiler's own source files and the Python bytecode version are all unchanged. Programs with
+errors are never stored, so diagnostics are always fresh; `gencai check` never uses the cache. The folder must
+belong to the current user and not be writable by others (POSIX), otherwise the cache is skipped. A damaged
+entry is ignored and recompiled. `GENCAI_CACHE=off` turns it off. The cache never changes output.

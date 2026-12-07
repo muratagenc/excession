@@ -7,11 +7,19 @@ from contextlib import redirect_stdout
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from gencai.checker import CheckResult, check
-from gencai.codegen import generate_python_ast
+from typing import TYPE_CHECKING
+
 from gencai.diagnostics import Diagnostic, GencaiError
-from gencai.parser import parse
 from gencai.runtime import make_runtime_env, map_python_exception
+
+if TYPE_CHECKING:
+    from gencai.checker import CheckResult
+
+
+def generate_python_ast(checked):  # noqa: ANN001 - lazy (D-051): a cache hit never imports the code generator
+    from gencai.codegen import generate_python_ast as gen
+
+    return gen(checked)
 
 
 @dataclass
@@ -27,8 +35,11 @@ class RunResult:
         return "\n\n".join(d.render_text(self.sources) for d in self.diagnostics)
 
 
-def check_source(source: str, file: str = "<input>") -> tuple[CheckResult | None, list[Diagnostic]]:
+def check_source(source: str, file: str = "<input>") -> tuple["CheckResult | None", list[Diagnostic]]:
     """Lex, parse, and statically check `source`. Never executes code."""
+    from gencai.checker import check
+    from gencai.parser import parse
+
     try:
         _stream, program = parse(source, file)
         checked = check(program, source)
@@ -37,15 +48,28 @@ def check_source(source: str, file: str = "<input>") -> tuple[CheckResult | None
         return None, exc.diagnostics
 
 
-def run_source(source: str, file: str = "<input>", *, capture_stdout: bool = False) -> RunResult:
-    """Compile and execute gencai source. Never leaks Python tracebacks (D-013, D-041)."""
-    sources = {file: source}
-    checked, diags = check_source(source, file)
-    if diags or checked is None:
-        return RunResult(ok=False, diagnostics=diags, sources=sources)
+def run_source(source: str, file: str = "<input>", *, capture_stdout: bool = False, cache: bool = False) -> RunResult:
+    """Compile and execute gencai source. Never leaks Python tracebacks (D-013, D-041).
 
-    py_ast = generate_python_ast(checked)
-    code_obj = compile(py_ast, filename=file, mode="exec")
+    `cache=True` (used by `gencai run`) reuses the compiled code of an unchanged program (D-051, compcache)."""
+    sources = {file: source}
+    code_obj = None
+    cdir = key = None
+    if cache:
+        from gencai import compcache
+
+        cdir = compcache.cache_dir()
+        if cdir is not None:
+            key = compcache.cache_key(source, file)
+            code_obj = compcache.load(key, cdir)
+    if code_obj is None:
+        checked, diags = check_source(source, file)
+        if diags or checked is None:
+            return RunResult(ok=False, diagnostics=diags, sources=sources)
+        py_ast = generate_python_ast(checked)
+        code_obj = compile(py_ast, filename=file, mode="exec")
+        if cdir is not None and key is not None:
+            compcache.store(key, cdir, code_obj)
     env = make_runtime_env()
 
     buf = io.StringIO() if capture_stdout else None
@@ -100,9 +124,9 @@ def check_file(path: str | Path) -> RunResult:
     return RunResult(ok=(len(diags) == 0), diagnostics=diags, sources={file: src})
 
 
-def run_file(path: str | Path, *, capture_stdout: bool = False) -> RunResult:
+def run_file(path: str | Path, *, capture_stdout: bool = False, cache: bool = True) -> RunResult:
     loaded = read_source_file(path)
     if isinstance(loaded, Diagnostic):
         return RunResult(ok=False, diagnostics=[loaded])
     file, src = loaded
-    return run_source(src, file, capture_stdout=capture_stdout)
+    return run_source(src, file, capture_stdout=capture_stdout, cache=cache)

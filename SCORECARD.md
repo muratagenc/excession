@@ -112,4 +112,34 @@ level 2); portability (wasm/GPU); the quality of the AI assistant.
 | 2026-12-07 | 0.1.0 (HEAD 7a32d35) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 18.97× | [18.65, 19.27] n=10 | Linux x86_64 | CPython 3.12.3 |
 | 2026-12-07 | perf-1 opt 1 (D-050) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 8.06× | [7.86, 8.30] n=10 | Linux x86_64 | CPython 3.12.3 |
 
-Budget (≤ 1.5× geomean, no task > 3×): **not met** (B2 8.06×). B1, B3, B4, L2, L3, C1: not measured yet. Raw data in bench/results/.
+| 2026-12-07 | 0.1.0 (7a32d35) | B1 n-body 20 000 steps, checks on | wall time ratio gencai/CPython | 29.08× | [28.76, 29.41] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 19.13× | [18.84, 19.42] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | B3 binary-trees depth 12, checks on | wall time ratio gencai/CPython | 117.26× | [116.13, 118.44] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | B4 fannkuch-redux n=9, checks on | wall time ratio gencai/CPython | 12.71× | [12.31, 13.08] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | L2 interop (use python math), checks on | wall time ratio gencai/CPython | 7.03× | [6.92, 7.13] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | L3 cold `gencai check`, 1001 lines | wall seconds per fresh process | 0.145 s | [0.142, 0.150] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | L3 cold `gencai check`, 5009 lines | wall seconds per fresh process | 0.394 s | [0.390, 0.398] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B1 n-body 20 000 steps, checks on | wall time ratio gencai/CPython | 2.89× | [2.83, 2.96] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 2.83× | [2.80, 2.88] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B3 binary-trees depth 12, checks on | wall time ratio gencai/CPython | 2.92× | [2.87, 2.97] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B4 fannkuch-redux n=9, checks on | wall time ratio gencai/CPython | 3.06× | [2.97, 3.15] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L2 interop (use python math), checks on | wall time ratio gencai/CPython | 3.42× | [3.36, 3.47] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L3 cold `gencai check`, 1001 lines | wall seconds per fresh process | 0.136 s | [0.133, 0.138] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L3 cold `gencai check`, 5009 lines | wall seconds per fresh process | 0.381 s | [0.379, 0.382] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B1 n-body 20 000 steps, checks on | wall time ratio gencai/CPython | 2.59× | [2.51, 2.67] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 2.32× | [2.30, 2.33] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B3 binary-trees depth 12, checks on | wall time ratio gencai/CPython | 2.78× | [2.75, 2.80] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B4 fannkuch-redux n=9, checks on | wall time ratio gencai/CPython | 3.07× | [3.00, 3.15] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | L2 interop (use python math), checks on | wall time ratio gencai/CPython | 2.83× | [2.77, 2.89] n=10 | Linux x86_64 | CPython 3.12.3 |
+
+Geomean over B1–B4 (gencai/CPython): 0.1.0 **30.17×** → 0.1.1 perf-1 **2.92×** cache off, **2.67×** cache warm.
+All ratios are wall time of a fresh process (Python start-up + gencai compile unless cache warm + run); the CPython
+reference runs take 0.04–1.06 s, so start-up is a large share of B2 and L2. B1 makes 2 `math.sqrt` interop calls
+per body pair per step (`use python`), so it is partly an interop measure. Checks-off rows and C1 (`par`): not
+measured yet (perf-2, D-051).
+
+Budget (≤ 1.5× geomean, no task > 3×): **not met**: geomean 2.92× > 1.5×, and B4 3.06× [2.97, 3.15] is over the
+3× task cap. Switch rule (D-050, approved by Murat; D-051): perf-2 profiles B4's bounds checks first; if the budget
+is still not met after perf-2, 0.1.1 ships these honest rows and the 1.5× budget moves to 0.3.
+Every B-task is ≥ 4× faster relative to CPython than in 0.1.0 (smallest change: B4 12.71× → 3.06×).
+Raw data: bench/results/ (`2026-12-07-0.1.0-before-7a32d35-*.json`, `2026-12-07-perf1-after-cache-{off,warm}-full.json`).

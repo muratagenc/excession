@@ -12,7 +12,7 @@ setting never stops a program.
 Keys (schema_version 1):
   workers    int 1..1024 or null  worker count for `par` (used from 0.1.1; no effect in 0.1)
   gpu        "auto" | "off"       GPU offload switch (used from 0.5; no effect before)
-  cache_dir  absolute path or null  where compile caches go (used once a cache exists)
+  cache_dir  absolute path or null  where the compile cache goes (used from 0.1.1, D-051)
 """
 from __future__ import annotations
 

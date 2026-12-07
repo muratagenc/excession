@@ -130,18 +130,14 @@ def release_hashes(directory: Path, version: str) -> dict[str, str]:
 
 
 def bump_version(version: str, root: Path = ROOT) -> None:
-    """Bump the two executable version sources; manifests are rendered from them."""
+    """Bump the one version source, gencai/__init__.py (pyproject reads it: dynamic version, D-051)."""
     validate_version(version)
     init = root / "gencai" / "__init__.py"
-    pyproject = root / "pyproject.toml"
     init_text = init.read_text(encoding="utf-8")
     new_init, n1 = re.subn(r'(?m)^__version__ = "[^"]+"$', f'__version__ = "{version}"', init_text)
-    project_text = pyproject.read_text(encoding="utf-8")
-    new_project, n2 = re.subn(r'(?m)^version = "[^"]+"$', f'version = "{version}"', project_text)
-    if n1 != 1 or n2 != 1:
-        raise ValueError("expected exactly one version in __init__.py and pyproject.toml")
+    if n1 != 1:
+        raise ValueError("expected exactly one __version__ in gencai/__init__.py")
     init.write_text(new_init, encoding="utf-8", newline="\n")
-    pyproject.write_text(new_project, encoding="utf-8", newline="\n")
 
 
 def _install_common_docs(stage: Path, package: str, root: Path = ROOT) -> None:
@@ -340,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     p_deb.add_argument("--binary", type=Path)
     p_inspect = sub.add_parser("inspect-deb", help="inspect a Debian package using stdlib")
     p_inspect.add_argument("deb", type=Path)
-    p_bump = sub.add_parser("bump-version", help="update __init__.py and pyproject.toml")
+    p_bump = sub.add_parser("bump-version", help="update gencai/__init__.py (the one version source)")
     p_bump.add_argument("version")
     sub.add_parser("validate", help="validate source packaging metadata")
     sub.add_parser("status", help="print independent publishing-channel status")

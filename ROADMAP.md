@@ -55,13 +55,13 @@ gencai delivers every hard goal as a **subtractive profile of one small core** o
 | P1-4 | Clean-machine quick start in CI (`D-030`) | GitHub Actions workflow executing README quick-start verbatim | Green on Linux, macOS, Windows | 2 | shipped |
 | P1-7 | Step 1c native packaging & release automation | `.deb`, signed APT repo on Pages, RPM/AUR/APK, Homebrew tap, Scoop/winget/Choco/MSI, ghcr.io Docker, Nix flake, `tools/setup-publishing.sh`, `tools/release.sh`, `PACKAGING.md` | `.deb` inspects clean; manifest validation passes; `--dry-run` tests pass offline | 5 | planned |
 
-### Phase 1b — Baseline Measurements & Process `par` (`0.1.1`, D-038) · **planned** (~8 pts)
+### Phase 1b — Baseline Measurements & Process `par` (`0.1.1`, D-038) · **in progress** (~8 pts; P1-5 done in perf-1, P1-6 in perf-2, D-051)
 **Goal:** Publish the first measured `SCORECARD.md` §6 rows and deliver safe multi-core CPU parallelism on Python without delaying `0.1`.
 
 | ID | Task | Deliverable | Acceptance test / metric | Size | Status |
 |---|---|---|---|---|---|
-| P1-5 | First measured benchmark rows (`D-001`, `D-014`) | B1–B4 vs CPython (checks on/off), L2, L3 cold; raw data in `bench/results/` | Budget ≤ 1.5× geomean, no task > 3×; rows record date, machine, versions, 95% CI | 3 | planned |
-| P1-6 | Pure `par for`/`map`/`reduce` over CPU processes (`D-019`, `D-022` layer 1) | Syntactic purity check; module-level worker in `gencai/par_runtime.py` + definitions-only `Pool(initializer=...)` (avoids `exec()` `PicklingError` & top-level re-execution); `gencai hw --calibrate` threshold | Output identical to sequential on all golden tests; `fork` + `spawn` tests prove top-level `print` runs once; C1 row shows speed-up with CI; ≤ 5% slowdown below threshold | 5 | planned |
+| P1-5 | First measured benchmark rows (`D-001`, `D-014`) | B1–B4 vs CPython (checks on/off), L2, L3 cold; raw data in `bench/results/` | Budget ≤ 1.5× geomean, no task > 3×; rows record date, machine, versions, 95% CI | 3 | done (perf-1, D-050/D-051): B1–B4, L2, L3 rows in SCORECARD §6; budget not met (geomean 2.92×, B4 3.06×); checks-off rows in perf-2 |
+| P1-6 | Pure `par for`/`map`/`reduce` over CPU processes (`D-019`, `D-022` layer 1) | Syntactic purity check; module-level worker in `gencai/par_runtime.py` + definitions-only `Pool(initializer=...)` (avoids `exec()` `PicklingError` & top-level re-execution); `gencai hw --calibrate` threshold | Output identical to sequential on all golden tests; `fork` + `spawn` tests prove top-level `print` runs once; C1 row shows speed-up with CI; ≤ 5% slowdown below threshold | 5 | planned (perf-2, before the 0.1.1 release; `GencaiError` pickling prerequisite done, D-051) |
 
 ### Phase 2 — Meaning, Safety & Effects (`0.2`) · **planned** (~71 pts)
 **Goal:** Deliver the effect system (keystone for parallelism, AI, quantum, and implants), full money/unit/FX algebra, closed phrase grammar (`D-002`), contracts, formatter, and structured concurrency. *(Saves 8 pts over the report by reusing 0.1's lossless token stream under D-024.)*

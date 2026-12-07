@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gencai"
-version = "0.1.0"
+dynamic = ["version"]  # single source: gencai/__init__.py (D-051)
 description = "gencai programming language toolchain (Python 3.10+ standard library only)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -39,6 +39,9 @@ Issues = "https://github.com/muratagenc/gencai/issues"
 [project.scripts]
 gencai = "gencai.__main__:main"
 exc = "gencai.__main__:main_exc"  # deprecated alias (D-048)
+
+[tool.setuptools.dynamic]
+version = {attr = "gencai.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["gencai*", "excession*"]  # excession = deprecated shim (D-048)  # rename-compat
