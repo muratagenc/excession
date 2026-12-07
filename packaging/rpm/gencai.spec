@@ -35,7 +35,7 @@ gzip -9 %{buildroot}/%{_mandir}/man1/gencai.1
 mkdir -p %{buildroot}/%{_datadir}/bash-completion/completions
 install -m 0644 packaging/debian/gencai.bash %{buildroot}/%{_datadir}/bash-completion/completions/gencai
 mkdir -p %{buildroot}/%{_datadir}/zsh/site-functions
-install -m 0644 packaging/debian/gencai.zsh %{buildroot}/%{_datadir}/zsh/site-functions/_exc
+install -m 0644 packaging/debian/gencai.zsh %{buildroot}/%{_datadir}/zsh/site-functions/_gencai
 mkdir -p %{buildroot}/%{_datadir}/fish/vendor_completions.d
 install -m 0644 packaging/debian/gencai.fish %{buildroot}/%{_datadir}/fish/vendor_completions.d/gencai.fish
 
@@ -49,7 +49,7 @@ PYTHONPATH=. python3 -m unittest discover -s tests -t .
 %{_datadir}/gencai/
 %{_mandir}/man1/gencai.1.gz
 %{_datadir}/bash-completion/completions/gencai
-%{_datadir}/zsh/site-functions/_exc
+%{_datadir}/zsh/site-functions/_gencai
 %{_datadir}/fish/vendor_completions.d/gencai.fish
 
 %changelog

@@ -29,6 +29,14 @@ The repo launcher lives in `bin/` because the repo root already holds the `genca
    Then delete the old `EXCESSION_*` secrets. (`tools/build-apt.sh` still reads the old key name as a fallback.)
 4. Move the project folder `~/swhouse/projects/excession` → `~/swhouse/projects/gencai` (and `proj` registration).
 5. Publish `gencai` to PyPI (name was free on 2026-12-07). First gencai release: **0.1.1** (no language change).
+6. Store publishing (D-052, `.github/workflows/publish.yml`; every channel skips with a notice until done):
+   - pypi.org → Publishing → **Add a pending publisher**: project `gencai`, owner `muratagenc`, repo `gencai`,
+     workflow `publish.yml`, environment `pypi`. Then `gh variable set PYPI_PUBLISH --body true`
+     (`tools/setup-publishing.sh` asks and does it). Optional dry run: same on test.pypi.org, environment `testpypi`.
+   - snapcraft.io (Ubuntu One) → `snapcraft register gencai` → `snapcraft export-login creds.txt` →
+     `gh secret set SNAPCRAFT_STORE_CREDENTIALS < creds.txt` (Claude Code stores it).
+   - forum.snapcraft.io, category *store-requests*: ask auto-connect for `hardware-observe` and `system-observe`
+     (until granted, `gencai hw` in the snap reports less; users can `sudo snap connect gencai:hardware-observe`).
 
 ## Store IDs to deprecate by hand
 

@@ -5,16 +5,33 @@ gencai `0.1` requires only **Python 3.10+ standard library** (zero `pip` depende
 
 ---
 
+## Download (stable links)
+
+One link per system. Links always point at the newest release; check files against `SHA256SUMS.txt`
+([how](#5-verifying-downloads-with-sha256sumstxt)). Binaries are unsigned in 0.1 (expect a
+SmartScreen/Gatekeeper prompt; see [INSTALL.md](#4-standalone-binaries-no-python-required)).
+
+| System | Download |
+|---|---|
+| **Windows** x64 | [gencai-windows-x64.msi](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-x64.zip) |
+| **Windows** ARM64 | [gencai-windows-arm64.msi](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-arm64.msi) · [.zip](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-arm64.zip) *(if absent: pip below)* |
+| **macOS** Apple Silicon | [gencai-macos-arm64.pkg](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-arm64.tar.gz) |
+| **macOS** Intel | [gencai-macos-x86_64.pkg](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-x86_64.tar.gz) |
+| **Linux** x86_64 | [gencai-linux-amd64.deb](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-amd64.deb) · [gencai-linux-noarch.rpm](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-x86_64.tar.gz) |
+| **Linux** ARM64 | [gencai-linux-arm64.deb](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-arm64.deb) · [gencai-linux-noarch.rpm](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-arm64.tar.gz) |
+| **pip** (any OS, Python 3.10+) | `pip install gencai` *(after the first release, 0.1.1)* |
+| **snap** (Linux) | `sudo snap install gencai` *(after the first release, 0.1.1)* |
+
 ## Choose an install method
 
 | OS & CPU | Recommended (with Python 3.10+) | Universal Python package | Standalone binary (no Python needed) |
 |---|---|---|---|
-| **Linux x86_64** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | `exc-v0.1.0-linux-x86_64.tar.gz` |
-| **Linux ARM64 (aarch64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | `exc-v0.1.0-linux-arm64.tar.gz` |
-| **macOS Apple Silicon (ARM64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | `exc-v0.1.0-macos-arm64.tar.gz` |
-| **macOS Intel (x86_64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | `exc-v0.1.0-macos-x86_64.tar.gz` |
-| **Windows 10/11 x64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | `exc-v0.1.0-windows-x64.zip` |
-| **Windows 10/11 ARM64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | `exc-v0.1.0-windows-arm64.zip` *(wheel fallback if absent)* |
+| **Linux x86_64** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`gencai-linux-x86_64.tar.gz`](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-x86_64.tar.gz) |
+| **Linux ARM64 (aarch64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`gencai-linux-arm64.tar.gz`](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-arm64.tar.gz) |
+| **macOS Apple Silicon (ARM64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`gencai-macos-arm64.tar.gz`](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-arm64.tar.gz) |
+| **macOS Intel (x86_64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`gencai-macos-x86_64.tar.gz`](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-x86_64.tar.gz) |
+| **Windows 10/11 x64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | [`gencai-windows-x64.zip`](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-x64.zip) |
+| **Windows 10/11 ARM64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | [`gencai-windows-arm64.zip`](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-arm64.zip) *(wheel fallback if absent)* |
 | **Other CPUs (RISC-V, ppc64le, etc.)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | Use Python 3.10+ wheel |
 
 ---
@@ -101,7 +118,8 @@ pipx install bin/gencai-0.1.0-py3-none-any.whl
 
 ## 4. Standalone binaries (no Python required)
 
-Prebuilt single-file binaries are attached to every tagged release at:
+Prebuilt single-file binaries, `.msi`/`.pkg`/`.deb`/`.rpm` installers are attached to every tagged release
+(stable names, see [Download](#download-stable-links)) at:
 `https://github.com/muratagenc/gencai/releases`
 
 > **Unsigned binary notice for `0.1`:**
@@ -134,7 +152,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\exc-v0.1.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\gencai-windows-x64.zip -Algorithm SHA256
 # Compare the printed Hash against the matching line in SHA256SUMS.txt
 ```
 

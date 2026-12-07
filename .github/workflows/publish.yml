@@ -1,0 +1,186 @@
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+# D-052: publishes a finished GitHub release to PyPI (trusted publishing, OIDC, no token) and the Snap Store.
+# Trigger: workflow_run on release.yml, because a release created with GITHUB_TOKEN never fires
+# `on: release`. Not a reusable workflow: PyPI trusted publishing checks this top-level file name (publish.yml).
+# PyPI uploads the SAME wheel + sdist that release.yml attached, after `sha256sum -c` against SHA256SUMS.txt.
+# Every store step skips with a ::notice:: (never fails the release) until Murat's one-time setup is done.
+name: Publish to PyPI and Snap Store
+
+on:
+  workflow_run:
+    workflows: ["Release Binaries and Python Distributions"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish, e.g. v0.1.1"
+        required: true
+      target:
+        description: "Python index (manual runs never publish snap stable)"
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve tag, download release wheel + sdist, verify SHA256SUMS.txt
+    # workflow_run: only a successful release.yml run started by a v* tag push (head_branch is the tag).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      snap_channels: ${{ steps.tag.outputs.snap_channels }}
+      index: ${{ steps.tag.outputs.index }}
+    steps:
+      - name: Resolve tag, version, snap channels and index
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then TAG="$INPUT_TAG"; INDEX="$INPUT_TARGET"; else TAG="$RUN_TAG"; INDEX=pypi; fi
+          V="${TAG#v}"
+          # Same rule as tools/release.sh: a release is numeric X.Y.Z. Anything else is a prerelease.
+          if [ "$EVENT" = "workflow_run" ] && printf '%s' "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            CHANNELS="edge,stable"
+          else
+            CHANNELS="edge"
+          fi
+          { echo "tag=$TAG"; echo "version=$V"; echo "snap_channels=$CHANNELS"; echo "index=$INDEX"; } >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG version=$V snap=$CHANNELS index=$INDEX"
+      - name: Download the release's wheel, sdist and SHA256SUMS.txt (no rebuild)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          V: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl \
+            -p "gencai-$V-py3-none-any.whl" -p "gencai-$V.tar.gz" -p SHA256SUMS.txt
+          (cd dl && sha256sum -c --ignore-missing SHA256SUMS.txt | tee ../check.txt)
+          test "$(grep -c ': OK$' check.txt)" -eq 2 || { echo "expected exactly 2 verified files" >&2; exit 1; }
+          # dist/ holds ONLY the two Python files: pypi-publish uploads everything in packages-dir.
+          mv "dl/gencai-$V-py3-none-any.whl" "dl/gencai-$V.tar.gz" dist/
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/*
+
+  pypi-not-configured:
+    name: PyPI publishing skipped (not set up yet)
+    needs: resolve
+    if: vars.PYPI_PUBLISH != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice title=PyPI skipped::Repository variable PYPI_PUBLISH is not 'true'. One-time step: add the trusted publisher on pypi.org (project gencai, owner muratagenc, repo gencai, workflow publish.yml, environment pypi), then run tools/setup-publishing.sh or: gh variable set PYPI_PUBLISH --body true"
+
+  pypi:
+    name: Publish to ${{ needs.resolve.outputs.index }} (trusted publishing)
+    needs: resolve
+    if: vars.PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ needs.resolve.outputs.index }}
+    permissions:
+      id-token: write   # OIDC for PyPI trusted publishing; granted to this job only
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist
+      - name: Publish to PyPI
+        if: needs.resolve.outputs.index == 'pypi'
+        uses: pypa/gh-action-pypi-publish@76f52bc884231f62b9a034ebfe128415bbaabdfc # v1.12.4
+        with:
+          packages-dir: dist/
+          skip-existing: true
+      - name: Publish to TestPyPI (manual dry run)
+        if: needs.resolve.outputs.index == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@76f52bc884231f62b9a034ebfe128415bbaabdfc # v1.12.4
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/
+          skip-existing: true
+
+  snap:
+    name: Build, smoke-test and publish snap (${{ matrix.arch }})
+    needs: resolve
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-24.04
+          - arch: arm64
+            os: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+      - name: Render snapcraft.yaml with the release version
+        env:
+          V: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(python3 -c 'import gencai; print(gencai.__version__)')" = "$V" || { echo "tag $V != gencai.__version__" >&2; exit 1; }
+          mkdir -p snap
+          sed "s/@VERSION@/$V/g" packaging/snap/snapcraft.yaml > snap/snapcraft.yaml
+          ! grep -n '@VERSION@' snap/snapcraft.yaml
+      - uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        id: build
+      - name: Smoke-test the built snap (strict confinement, plugs not connected)
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          set -euo pipefail
+          sudo snap install --dangerous "$SNAP_FILE"
+          out="$(gencai run examples/hello.gai)"
+          test "$out" = "Hello from gencai 0.1!"
+          gencai run examples/interop.gai
+          if gencai check --format=json examples/money.gai > /tmp/snap-check.json; then
+            echo "Expected money.gai to fail with E040" >&2; exit 1
+          fi
+          python3 -c 'import json; d = json.loads(open("/tmp/snap-check.json").readline()); assert d["code"] == "E040", d'
+          gencai hw --no-save   # must degrade, not crash, without hardware-observe/system-observe
+      - name: Check Snap Store credentials and existing revision
+        id: store
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          V: ${{ needs.resolve.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice title=Snap skipped::Secret SNAPCRAFT_STORE_CREDENTIALS is not set. One-time step: snapcraft register gencai; snapcraft export-login creds.txt; gh secret set SNAPCRAFT_STORE_CREDENTIALS < creds.txt"
+            echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          sudo snap install snapcraft --classic
+          # Re-run safety: an already-uploaded version/arch is skipped, not re-uploaded.
+          if snapcraft list-revisions gencai 2>/dev/null | awk -v v="$V" -v a="$ARCH" '$4 == v && $3 ~ a {found=1} END {exit !found}'; then
+            echo "::notice title=Snap already uploaded::gencai $V ($ARCH) is already in the store; skipping upload."
+            echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Publish snap
+        if: steps.store.outputs.publish == 'true'
+        uses: snapcore/action-publish@214b86e5ca036ead1668c79afb81e550e6c54d40 # v1.2.0
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.build.outputs.snap }}
+          release: ${{ needs.resolve.outputs.snap_channels }}

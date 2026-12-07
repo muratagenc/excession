@@ -32,7 +32,7 @@ EOF
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 NOTICE "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
   install -Dm644 packaging/debian/gencai.bash "$pkgdir/usr/share/bash-completion/completions/gencai"
-  install -Dm644 packaging/debian/gencai.zsh "$pkgdir/usr/share/zsh/site-functions/_exc"
+  install -Dm644 packaging/debian/gencai.zsh "$pkgdir/usr/share/zsh/site-functions/_gencai"
   install -Dm644 packaging/debian/gencai.fish "$pkgdir/usr/share/fish/vendor_completions.d/gencai.fish"
   install -Dm644 packaging/debian/gencai.1 "$pkgdir/usr/share/man/man1/gencai.1"
 }

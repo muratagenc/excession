@@ -6,14 +6,14 @@
   "notes": "Copyright 2026 Murat A. Genc. Run 'gencai --version' and 'gencai hw' after installation.",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/muratagenc/gencai/releases/download/v@VERSION@/exc-v@VERSION@-windows-x64.zip",
+      "url": "https://github.com/muratagenc/gencai/releases/download/v@VERSION@/gencai-windows-x64.zip",
       "hash": "@WINDOWS_X64_SHA256@",
-      "extract_dir": "exc-v@VERSION@-windows-x64"
+      "extract_dir": "gencai-windows-x64"
     },
     "arm64": {
-      "url": "https://github.com/muratagenc/gencai/releases/download/v@VERSION@/exc-v@VERSION@-windows-arm64.zip",
+      "url": "https://github.com/muratagenc/gencai/releases/download/v@VERSION@/gencai-windows-arm64.zip",
       "hash": "@WINDOWS_ARM64_SHA256@",
-      "extract_dir": "exc-v@VERSION@-windows-arm64"
+      "extract_dir": "gencai-windows-arm64"
     }
   },
   "bin": "gencai.exe",
@@ -23,12 +23,12 @@
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "https://github.com/muratagenc/gencai/releases/download/v$version/exc-v$version-windows-x64.zip",
-        "extract_dir": "exc-v$version-windows-x64"
+        "url": "https://github.com/muratagenc/gencai/releases/download/v$version/gencai-windows-x64.zip",
+        "extract_dir": "gencai-windows-x64"
       },
       "arm64": {
-        "url": "https://github.com/muratagenc/gencai/releases/download/v$version/exc-v$version-windows-arm64.zip",
-        "extract_dir": "exc-v$version-windows-arm64"
+        "url": "https://github.com/muratagenc/gencai/releases/download/v$version/gencai-windows-arm64.zip",
+        "extract_dir": "gencai-windows-arm64"
       }
     }
   }

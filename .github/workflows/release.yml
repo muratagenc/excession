@@ -84,8 +84,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          TAG="${GITHUB_REF_NAME:-dev}"
-          PKG_DIR="exc-${TAG}-${{ matrix.target }}"
+          PKG_DIR="gencai-${{ matrix.target }}"   # D-052: stable, unversioned download name
           mkdir -p "${PKG_DIR}" release-out
           cp dist/gencai "${PKG_DIR}/gencai"
           chmod 755 "${PKG_DIR}/gencai"
@@ -103,23 +102,46 @@ jobs:
           python -m gencai.packaging build-deb release-out --package gencai --architecture "$DEB_ARCH" --binary dist/gencai
           DEB="$(find release-out -name "gencai_*_${DEB_ARCH}.deb" -print -quit)"
           python -m gencai.packaging inspect-deb "$DEB" >/dev/null
+          mv "$DEB" "release-out/gencai-linux-${DEB_ARCH}.deb"
       - name: Build unsigned macOS .pkg (signing hook stays off without identity)
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          sh packaging/macos/build-pkg.sh dist/gencai "release-out/gencai-${GITHUB_REF_NAME:-dev}-macos-${{ matrix.expected_arch }}.pkg"
-          pkgutil --expand-full "release-out/gencai-${GITHUB_REF_NAME:-dev}-macos-${{ matrix.expected_arch }}.pkg" /tmp/exc-pkg-expanded >/dev/null
+          sh packaging/macos/build-pkg.sh dist/gencai "release-out/gencai-macos-${{ matrix.expected_arch }}.pkg"
+          pkgutil --expand-full "release-out/gencai-macos-${{ matrix.expected_arch }}.pkg" /tmp/gencai-pkg-expanded >/dev/null
       - name: Package release archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "dev" }
-          $pkgDir = "exc-$tag-${{ matrix.target }}"
+          $pkgDir = "gencai-${{ matrix.target }}"   # D-052: stable, unversioned download name
           New-Item -ItemType Directory -Force -Path $pkgDir, release-out | Out-Null
           Copy-Item dist\gencai.exe "$pkgDir\gencai.exe"
           Copy-Item LICENSE, NOTICE, AUTHORS.md "$pkgDir\"
           Copy-Item -Recurse examples "$pkgDir\examples"
           Compress-Archive -Path $pkgDir -DestinationPath "release-out\$pkgDir.zip"
+      - if: runner.os == 'Windows'
+        name: Build and install/uninstall-test the .msi (WiX v4, Windows x64)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 4.0.5
+          $ver = (python -c "import gencai; print(gencai.__version__)").Trim()
+          New-Item -ItemType Directory -Force -Path msi-src | Out-Null
+          (Get-Content packaging\windows\gencai.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\gencai.wxs -Encoding utf8
+          Copy-Item dist\gencai.exe, LICENSE, NOTICE msi-src\
+          wix build -arch x64 -b msi-src -o release-out\gencai-windows-x64.msi msi-src\gencai.wxs
+          $msi = (Resolve-Path release-out\gencai-windows-x64.msi).Path
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi-install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content msi-install.log -Tail 40; throw "msi install failed: $($p.ExitCode)" }
+          $exe = Join-Path $env:ProgramFiles "gencai\gencai.exe"
+          $out = (& $exe run examples\hello.gai).Trim()
+          if ($out -ne "Hello from gencai 0.1!") { throw "Installed gencai printed: $out" }
+          $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+          if ($machinePath -notlike "*\gencai*") { throw "msi did not add gencai to the machine PATH" }
+          $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msi uninstall failed: $($p.ExitCode)" }
+          if (Test-Path $exe) { throw "gencai.exe still present after uninstall" }
+          $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+          if ($machinePath -like "*\gencai*") { throw "PATH entry left behind after uninstall" }
       - uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.target }}
@@ -161,13 +183,34 @@ jobs:
       - name: Package release archive (Windows ARM64)
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "dev" }
-          $pkgDir = "exc-$tag-windows-arm64"
+          $pkgDir = "gencai-windows-arm64"
           New-Item -ItemType Directory -Force -Path $pkgDir, release-out | Out-Null
           Copy-Item dist\gencai.exe "$pkgDir\gencai.exe"
           Copy-Item LICENSE, NOTICE, AUTHORS.md "$pkgDir\"
           Copy-Item -Recurse examples "$pkgDir\examples"
           Compress-Archive -Path $pkgDir -DestinationPath "release-out\$pkgDir.zip"
+      - name: Build and install/uninstall-test the .msi (WiX v4, Windows ARM64)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 4.0.5
+          $ver = (python -c "import gencai; print(gencai.__version__)").Trim()
+          New-Item -ItemType Directory -Force -Path msi-src | Out-Null
+          (Get-Content packaging\windows\gencai.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\gencai.wxs -Encoding utf8
+          Copy-Item dist\gencai.exe, LICENSE, NOTICE msi-src\
+          wix build -arch arm64 -b msi-src -o release-out\gencai-windows-arm64.msi msi-src\gencai.wxs
+          $msi = (Resolve-Path release-out\gencai-windows-arm64.msi).Path
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi-install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content msi-install.log -Tail 40; throw "msi install failed: $($p.ExitCode)" }
+          $exe = Join-Path $env:ProgramFiles "gencai\gencai.exe"
+          $out = (& $exe run examples\hello.gai).Trim()
+          if ($out -ne "Hello from gencai 0.1!") { throw "Installed gencai printed: $out" }
+          $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+          if ($machinePath -notlike "*\gencai*") { throw "msi did not add gencai to the machine PATH" }
+          $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msi uninstall failed: $($p.ExitCode)" }
+          if (Test-Path $exe) { throw "gencai.exe still present after uninstall" }
+          $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+          if ($machinePath -like "*\gencai*") { throw "PATH entry left behind after uninstall" }
       - uses: actions/upload-artifact@v4
         with:
           name: binary-windows-arm64
@@ -208,6 +251,21 @@ jobs:
           dpkg-deb -x "$DEB" /tmp/exc-deb-root
           /tmp/exc-deb-root/usr/bin/gencai --version
           /tmp/exc-deb-root/usr/bin/gencai hw --no-save
+      - name: Build and smoke-test the noarch .rpm (rpmbuild; tests already ran in tests.yml)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq rpm cpio
+          V="$(python -c 'import gencai; print(gencai.__version__)')"
+          mkdir -p ~/rpmbuild/SOURCES ~/rpmbuild/SPECS /tmp/rpm-render
+          git archive --prefix="gencai-$V/" -o ~/rpmbuild/SOURCES/v$V.tar.gz HEAD
+          cp packaging/rpm/gencai-rpm ~/rpmbuild/SOURCES/
+          python -m gencai.packaging render /tmp/rpm-render
+          rpmbuild -bb --nocheck /tmp/rpm-render/rpm/gencai.spec
+          RPM="$(ls ~/rpmbuild/RPMS/noarch/gencai-$V-*.noarch.rpm)"
+          rm -rf /tmp/rpm-root && mkdir /tmp/rpm-root && (cd /tmp/rpm-root && rpm2cpio "$RPM" | cpio -idm --quiet)
+          test -f /tmp/rpm-root/usr/share/zsh/site-functions/_gencai
+          PYTHONPATH=/tmp/rpm-root/usr/share/gencai python -m gencai run examples/hello.gai
+          cp "$RPM" dist/gencai-linux-noarch.rpm
       - uses: actions/upload-artifact@v4
         with:
           name: python-dist
@@ -229,23 +287,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME:-dev}"
           mkdir -p release-assets
           find raw-artifacts -type f -exec cp {} release-assets/ \;
+          # D-052 required downloads (stable names; README/INSTALL link to releases/latest/download/<name>).
           for req in \
-            "exc-${TAG}-linux-x86_64.tar.gz" \
-            "exc-${TAG}-linux-arm64.tar.gz" \
-            "exc-${TAG}-macos-arm64.tar.gz" \
-            "exc-${TAG}-macos-x86_64.tar.gz" \
-            "exc-${TAG}-windows-x64.zip"; do
+            "gencai-linux-x86_64.tar.gz" \
+            "gencai-linux-arm64.tar.gz" \
+            "gencai-linux-amd64.deb" \
+            "gencai-linux-arm64.deb" \
+            "gencai-linux-noarch.rpm" \
+            "gencai-macos-arm64.tar.gz" \
+            "gencai-macos-x86_64.tar.gz" \
+            "gencai-macos-arm64.pkg" \
+            "gencai-macos-x86_64.pkg" \
+            "gencai-windows-x64.zip" \
+            "gencai-windows-x64.msi"; do
             if [ ! -f "release-assets/${req}" ]; then
               echo "Missing required release artifact: ${req}" >&2
               exit 1
             fi
           done
-          compgen -G "release-assets/gencai-*-py3-none-any.whl" >/dev/null || { echo "Missing wheel" >&2; exit 1; }
-          compgen -G "release-assets/gencai-*.tar.gz" >/dev/null || { echo "Missing sdist" >&2; exit 1; }
-          if [ ! -f "release-assets/exc-${TAG}-windows-arm64.zip" ]; then
+          compgen -G "release-assets/gencai-[0-9]*-py3-none-any.whl" >/dev/null || { echo "Missing wheel" >&2; exit 1; }
+          # [0-9] so the gencai-linux-*.tar.gz binary archives cannot satisfy the sdist check.
+          compgen -G "release-assets/gencai-[0-9]*.tar.gz" >/dev/null || { echo "Missing sdist" >&2; exit 1; }
+          if find release-assets -maxdepth 1 \( -name 'exc-*' -o -name 'excession*' \) | grep -q .; then  # rename-compat: guard
+            echo "Old exc/excession asset name in release (D-052 forbids it)" >&2; exit 1
+          fi
+          if [ ! -f "release-assets/gencai-windows-arm64.zip" ]; then
             echo "Note: optional windows-arm64 binary absent; users on Windows ARM64 can install the py3-none-any wheel or install.ps1."
           fi
           (cd release-assets && rm -f SHA256SUMS.txt && find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS.txt)

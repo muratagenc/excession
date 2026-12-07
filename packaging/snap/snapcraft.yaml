@@ -12,21 +12,27 @@ license: Apache-2.0
 contact: 11024858+muratagenc@users.noreply.github.com
 issues: https://github.com/muratagenc/gencai/issues
 source-code: https://github.com/muratagenc/gencai
-architectures:
-  - build-on: [amd64]
-  - build-on: [arm64]
+# D-052: core24 needs platforms: (architectures: is core22 syntax). Built natively per arch in publish.yml.
+platforms:
+  amd64:
+  arm64:
 apps:
   gencai:
     command: usr/bin/gencai
     environment:
       PYTHONPATH: $SNAP/usr/lib/gencai
+    # home: auto-connects (read user .gai files). hardware-observe/system-observe: NOT auto-connected
+    # (Snap Store review needed); until granted, `gencai hw` degrades (hwprofile treats EACCES as unknown)
+    # and users may run: sudo snap connect gencai:hardware-observe ; sudo snap connect gencai:system-observe
+    # snapd sets HOME=$SNAP_USER_DATA for strict snaps, so ~/.config/gencai and the compile cache stay writable.
+    plugs: [home, hardware-observe, system-observe]
 parts:
   gencai:
-    plugin: dump
+    plugin: nil
     source: .
-    stage-packages: [python3-minimal]
+    # python3, not python3-minimal: decimal (money), json and ctypes live in libpython3.12-stdlib.
+    stage-packages: [python3]
     override-build: |
-      craftctl default
       mkdir -p "$CRAFT_PART_INSTALL/usr/lib/gencai" "$CRAFT_PART_INSTALL/usr/bin"
       cp -a gencai examples "$CRAFT_PART_INSTALL/usr/lib/gencai/"
       printf '%s\n' '#!/bin/sh' 'exec "$SNAP/usr/bin/python3" -m gencai "$@"' > "$CRAFT_PART_INSTALL/usr/bin/gencai"

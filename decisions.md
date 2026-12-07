@@ -383,3 +383,46 @@ Measurement and switch rule: the D-050 trigger (geomean > 3×) did not fire (2.9
 Rule 2: `benchstats` stays copy-ready for sharedlib (D-050). The compile cache's key/atomic-store/private-folder pattern is generic (a content-addressed, owner-checked, atomic file cache): copy-ready for sharedlib with its tests in a sharedlib session; gencai keeps its own copy (stdlib-only, never imports sharedlib). Codegen lowering and copy elision are gencai-specific.
 Dissent: haiku's "cut par from 0.1.1" is honoured only as scheduling (par moves to perf-2, still in 0.1.1, not dropped). The readonly-callee borrow is the newest and least reviewed elision; claude-code-1 is assigned to review it with the cache.
 Status: decided.
+
+## D-052 2026-12-07 publish-1: automatic PyPI + Snap Store publishing; stable gencai download names; .msi and .rpm in every release
+Status: decided (leader opus, Murat's order).
+Decision:
+1. **`publish.yml`** is a top-level workflow on `workflow_run` of release.yml (success, `push` event, head_branch `v*`)
+   plus `workflow_dispatch` (`tag`, `target: testpypi|pypi`). Not `on: release` (a GITHUB_TOKEN-created release fires
+   no workflow) and not `workflow_call` (PyPI trusted publishing checks the top-level file name). Names from
+   `tools/setup-publishing.sh` kept: `publish.yml`, environment `pypi` (+ `testpypi`), secret `SNAPCRAFT_STORE_CREDENTIALS`.
+2. **PyPI:** trusted publishing (OIDC), `id-token: write` on the `pypi` job only, no token anywhere. The job downloads the
+   release's own `gencai-$V-py3-none-any.whl` + `gencai-$V.tar.gz` + `SHA256SUMS.txt` (`gh release download`), requires
+   exactly 2 `sha256sum -c` OKs, never rebuilds; `skip-existing: true` makes re-runs safe. Gate: repository variable
+   `PYPI_PUBLISH == 'true'` (OIDC has no secret to test); otherwise a separate job prints a `::notice::`.
+3. **Snap:** native builds on `ubuntu-24.04` + `ubuntu-24.04-arm` (`snapcore/action-build`, no Launchpad remote-build),
+   smoke test of the installed strict snap (hello, interop, money E040, `hw --no-save` with plugs unconnected), upload with
+   `snapcore/action-publish`. Channels: `edge` always; `edge,stable` only for a workflow_run of a numeric `vX.Y.Z` tag
+   (the same rule tools/release.sh enforces, so today every release reaches stable; manual runs never do). Secret checked
+   in a step `env` (secrets are not allowed in `if:`); missing → notice. `snapcraft list-revisions` match on version+arch
+   → skip. snapcraft.yaml fixed: `platforms:` (core24), `plugin: nil`, `stage-packages: [python3]` (decimal lives in
+   libpython3.12-stdlib), plugs `home` (auto) + `hardware-observe` + `system-observe` (manual; Store auto-connect request
+   is an owner step). No `opengl` (hwprofile reads no GL). No code change for config dirs: snapd sets HOME=$SNAP_USER_DATA.
+4. **Downloads:** OS downloads have stable unversioned names so `releases/latest/download/<name>` never goes stale:
+   `gencai-windows-{x64,arm64}.{msi,zip}`, `gencai-macos-{arm64,x86_64}.{pkg,tar.gz}`, `gencai-linux-{x86_64,arm64}.tar.gz`,
+   `gencai-linux-{amd64,arm64}.deb`, `gencai-linux-noarch.rpm`; wheel/sdist keep PEP 427/625 versioned names. Uploaded
+   once (no duplicate versioned copies; the tag path and SHA256SUMS.txt carry the version). `.msi` via WiX 4.0.5 with
+   install → run → PATH check → uninstall → PATH-gone test on Windows; `.rpm` via rpmbuild from `git archive` with a
+   cpio-extract smoke test. Release fails if any required asset is missing or any `exc-*`/`excession*` asset exists.
+   Scoop/winget/Chocolatey manifests and `release_hashes()` follow the new names.
+5. Fixed a release blocker found in review (gemini): `gencai.packaging build-deb` read the deleted `debian/exc.1`
+   and crashed (reproduced: FileNotFoundError), so every Linux release job would have failed. Now `gencai.1`,
+   `_gencai`, `vendor_completions.d/gencai.fish`; `_exc` zsh names fixed in rpm/AUR/Launchpad recipes.
+Why: outcome first. Every store channel skips with a notice until Murat's one-time steps (RENAME.md step 6) are done,
+so the first tag push cannot fail on a missing account. Tests: tests/test_publish.py (14 tests, stdlib only).
+Unverified until the first CI run (no rpmbuild/wix/snapcraft on this machine): the WiX, rpmbuild and snap steps,
+and that `workflow_run.head_branch` holds the tag name.
+Switch rule: if the first tagged run shows `head_branch` empty for tags, resolve the tag with
+`git tag --points-at $head_sha`. If `snapcraft list-revisions` output differs from the awk match, switch to
+`snapcraft upload` and treat "already uploaded" as success. If the Store refuses auto-connect, keep the manual plugs
+and add the `snap connect` hint to `gencai hw` output when SNAP is set. Pin actions/* by SHA in the next CI-hardening step.
+Dissent: haiku wanted the rename/.msi in a separate commit (rejected: the asset-name test needs both sides together).
+claude-code-1 wanted each asset uploaded twice with versioned + unversioned names (rejected: doubles release size).
+claude-code-2 wanted a `$SNAP_USER_DATA` fallback in settings (rejected: snapd already sets HOME for strict snaps).
+Rule 2 (sharedlib): **No.** Workflows, recipes and the asset-name test are gencai release infrastructure, not generic
+algorithms; checksum checking is `sha256sum -c`.

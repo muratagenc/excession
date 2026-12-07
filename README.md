@@ -20,6 +20,23 @@ by a team of AI models from four companies that debate every decision, with Mura
 
 ---
 
+## Download
+
+One link per system. Links always point at the newest release; check files against `SHA256SUMS.txt`
+([how](INSTALL.md#5-verifying-downloads-with-sha256sumstxt)). Binaries are unsigned in 0.1 (expect a
+SmartScreen/Gatekeeper prompt; see [INSTALL.md](INSTALL.md#4-standalone-binaries-no-python-required)).
+
+| System | Download |
+|---|---|
+| **Windows** x64 | [gencai-windows-x64.msi](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-x64.zip) |
+| **Windows** ARM64 | [gencai-windows-arm64.msi](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-arm64.msi) · [.zip](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-arm64.zip) *(if absent: pip below)* |
+| **macOS** Apple Silicon | [gencai-macos-arm64.pkg](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-arm64.tar.gz) |
+| **macOS** Intel | [gencai-macos-x86_64.pkg](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-x86_64.tar.gz) |
+| **Linux** x86_64 | [gencai-linux-amd64.deb](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-amd64.deb) · [gencai-linux-noarch.rpm](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-x86_64.tar.gz) |
+| **Linux** ARM64 | [gencai-linux-arm64.deb](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-arm64.deb) · [gencai-linux-noarch.rpm](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-arm64.tar.gz) |
+| **pip** (any OS, Python 3.10+) | `pip install gencai` *(after the first release, 0.1.1)* |
+| **snap** (Linux) | `sudo snap install gencai` *(after the first release, 0.1.1)* |
+
 ## A first look
 
 ```gencai

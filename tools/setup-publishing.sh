@@ -25,7 +25,7 @@ Would check gh authentication and GPG; create the non-expiring Ed25519 APT key i
 export only packaging/apt/gencai-archive-public.asc; send the private key over stdin to
 GitHub Actions; create an AES-256 encrypted backup outside this repository; create the
 Homebrew tap and Scoop bucket; enable Pages; then configure each channel independently.
-PyPI uses OIDC. AUR/Launchpad use SSH+GPG. Flathub/winget/Debian require human review.
+PyPI uses OIDC (pending publisher + PYPI_PUBLISH variable). Snap uses SNAPCRAFT_STORE_CREDENTIALS. AUR/Launchpad use SSH+GPG. Flathub/winget/Debian require human review.
 EOF
     exit 0
 fi
@@ -48,7 +48,9 @@ if [ "$MODE" = "status" ]; then
             printf '%s: missing; dependent channels will be skipped, others continue\n' "$name"
         fi
     done
-    printf 'PyPI trusted publishing and human-review queues are not inferable from secrets; see PACKAGING.md.\n'
+    PYPI_VAR="$(gh variable get PYPI_PUBLISH --repo "$REPO" 2>/dev/null || true)"
+    printf 'PYPI_PUBLISH variable: %s (publish.yml uploads to PyPI only when it is true)\n' "${PYPI_VAR:-unset}"
+    printf 'Human-review queues are not inferable from secrets; see packaging/README.md.\n'
     exit 0
 fi
 
@@ -122,8 +124,19 @@ save_token COPR_TOKEN 'https://copr.fedorainfracloud.org/api/'
 save_token SNAPCRAFT_STORE_CREDENTIALS 'https://snapcraft.io/account'
 save_token CHOCOLATEY_API_KEY 'https://community.chocolatey.org/account'
 save_token WINGET_GITHUB_TOKEN 'https://github.com/settings/tokens'
+# D-052 PyPI: trusted publishing (OIDC). The environments must exist; the variable is set only after the human step.
+for env_name in pypi testpypi; do
+    gh api --method PUT "repos/$REPO/environments/$env_name" >/dev/null
+done
 open_page 'https://pypi.org/manage/account/publishing/'
-printf 'Configure a PyPI trusted publisher for %s, workflow publish.yml, environment pypi. No token is pasted.\n' "$REPO"
+printf 'ONE-TIME (Murat): PyPI -> Publishing -> Add a pending publisher: project gencai, owner muratagenc, repo gencai,\n'
+printf '  workflow publish.yml, environment pypi. (Optional dry run: same on test.pypi.org with environment testpypi.) No token.\n'
+printf 'Type yes once the pending publisher is saved (anything else leaves PyPI publishing skipped): '
+read -r pypi_done
+if [ "$pypi_done" = "yes" ]; then gh variable set PYPI_PUBLISH --repo "$REPO" --body true; fi
+printf 'ONE-TIME (Murat): snapcraft login; snapcraft register gencai; snapcraft export-login creds.txt;\n'
+printf '  gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo %s < creds.txt; rm creds.txt\n' "$REPO"
+printf '  Then request auto-connect of hardware-observe + system-observe at https://forum.snapcraft.io (category store-requests).\n'
 open_page 'https://launchpad.net/~muratagenc'
 printf 'Create ppa:muratagenc/gencai and enroll Launchpad SSH + source-signing GPG keys; dput uses SSH, not a token.\n'
 open_page 'https://aur.archlinux.org/account/'

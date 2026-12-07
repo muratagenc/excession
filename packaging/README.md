@@ -14,5 +14,9 @@ manifest.
 - `homebrew/`, `scoop/`, `winget/`, `chocolatey/`, `windows/`: macOS and Windows package definitions.
 - `rpm/`, `aur/`, `alpine/`, `snap/`, `flatpak/`, `docker/`, `nix/`: Linux and universal definitions.
 
-Status and exact one-time setup are in [../PACKAGING.md](../PACKAGING.md). Generic algorithms: **no sharedlib copy**
+Automatic store publishing (D-052): `.github/workflows/publish.yml` runs after a successful tag release and
+uploads the release's own wheel + sdist to PyPI (trusted publishing, checked against `SHA256SUMS.txt`) and builds,
+smoke-tests and uploads the snap (`edge` always, `stable` for numeric `vX.Y.Z` tags). Owner one-time steps:
+[../RENAME.md](../RENAME.md) step 6; `tools/setup-publishing.sh` prints them. Snap plugs: `home` (auto-connects),
+`hardware-observe` + `system-observe` (need a Snap Store auto-connect request; `gencai hw` degrades without them). Generic algorithms: **no sharedlib copy**
 is needed for package templates; the stdlib ar/deb inspector is gencai-specific test infrastructure (D-018).

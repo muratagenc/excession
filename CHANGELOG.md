@@ -18,6 +18,11 @@ Language: no change. Every program prints the same output and the same errors as
 - Benchmarks: `python3 tools/bench.py [--quick] [--l3] [--cache off|warm]` runs B1–B4, L2 and L3 against CPython
   reference programs in `bench/`, with 95% bootstrap CIs. Raw data goes in `bench/results/`.
 - Packaging: the version lives only in `gencai/__init__.py`; `pyproject.toml` reads it (dynamic version).
+- Downloads and stores (D-052): every release carries stable-named downloads for Windows (`.msi` + `.zip`, x64 and
+  ARM64), macOS (`.pkg` + `.tar.gz`, Apple Silicon and Intel) and Linux (`.deb`, `.rpm`, `.tar.gz`), plus wheel, sdist
+  and `SHA256SUMS.txt`. After a release, `publish.yml` uploads the same wheel and sdist to PyPI (`pip install gencai`)
+  and the snap to the Snap Store (`sudo snap install gencai`) once the owner's one-time store setup is done.
+  Fixed: `build-deb` crashed on the renamed man page, which would have failed every Linux release build.
 - Planned before release (perf-2): `par for` / `par map` / `par reduce` (P1-6) and the checks-off benchmark rows.
 
 ## 0.1.0

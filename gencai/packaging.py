@@ -43,7 +43,7 @@ TEMPLATE_FILES = (
     "chocolatey/tools/chocolateyinstall.ps1",
     "windows/gencai.wxs",
     "nix/flake.nix",
-    "debian/exc.1",
+    "debian/gencai.1",
     "debian/copyright",
     "launchpad/debian/changelog",
     "launchpad/debian/control",
@@ -114,12 +114,14 @@ def release_hashes(directory: Path, version: str) -> dict[str, str]:
     """Hash release archives by their canonical names; missing hashes remain zero and fail publish gates."""
     names = {
         "SOURCE_SHA256": f"source-v{version}.tar.gz",
-        "LINUX_X86_64_SHA256": f"exc-v{version}-linux-x86_64.tar.gz",
-        "LINUX_ARM64_SHA256": f"exc-v{version}-linux-arm64.tar.gz",
-        "MACOS_X86_64_SHA256": f"exc-v{version}-macos-x86_64.tar.gz",
-        "MACOS_ARM64_SHA256": f"exc-v{version}-macos-arm64.tar.gz",
-        "WINDOWS_X64_SHA256": f"exc-v{version}-windows-x64.zip",
-        "WINDOWS_ARM64_SHA256": f"exc-v{version}-windows-arm64.zip",
+        # D-052: OS downloads carry stable, unversioned names (releases/latest/download/<name> never goes stale);
+        # the version lives in the release tag path.
+        "LINUX_X86_64_SHA256": "gencai-linux-x86_64.tar.gz",
+        "LINUX_ARM64_SHA256": "gencai-linux-arm64.tar.gz",
+        "MACOS_X86_64_SHA256": "gencai-macos-x86_64.tar.gz",
+        "MACOS_ARM64_SHA256": "gencai-macos-arm64.tar.gz",
+        "WINDOWS_X64_SHA256": "gencai-windows-x64.zip",
+        "WINDOWS_ARM64_SHA256": "gencai-windows-arm64.zip",
     }
     result: dict[str, str] = {}
     for key, name in names.items():
@@ -145,14 +147,14 @@ def _install_common_docs(stage: Path, package: str, root: Path = ROOT) -> None:
     share = stage / "usr" / "share"
     man = share / "man" / "man1"
     man.mkdir(parents=True, exist_ok=True)
-    raw = render_text((root / "packaging" / "debian" / "exc.1").read_text(encoding="utf-8"), version)
-    with (man / "exc.1.gz").open("wb") as raw_file:
+    raw = render_text((root / "packaging" / "debian" / "gencai.1").read_text(encoding="utf-8"), version)
+    with (man / "gencai.1.gz").open("wb") as raw_file:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw_file, mtime=0) as gz:
             gz.write(raw.encode("utf-8"))
     completion_map = {
-        "debian/exc.bash": "bash-completion/completions/exc",
-        "debian/exc.zsh": "zsh/vendor-completions/_exc",
-        "debian/exc.fish": "fish/vendor_completions/exc.fish",
+        "debian/gencai.bash": "bash-completion/completions/gencai",
+        "debian/gencai.zsh": "zsh/vendor-completions/_gencai",
+        "debian/gencai.fish": "fish/vendor_completions.d/gencai.fish",
     }
     for source, destination in completion_map.items():
         target = share / destination
@@ -200,7 +202,7 @@ def _deb_control(package: str, version: str, architecture: str) -> str:
         f"Conflicts: {other}", f"Replaces: {LEGACY_DEBS}", f"Breaks: {LEGACY_DEBS}", "Homepage: https://github.com/muratagenc/gencai",
         "Description: gencai programming language toolchain",
         " Statically checked language with exact decimal money, friendly",
-        " diagnostics, Python interop, and the exc hardware profiler.", "",
+        " diagnostics, Python interop, and the gencai hardware profiler.", "",
     ])
     return "\n".join(lines)
 
@@ -209,7 +211,7 @@ LEGACY_DEBS = "excession, python3-excession"  # rename-compat: pre-D-048 package
 
 
 def build_deb(output_dir: Path, *, package: str = "python3-gencai", architecture: str = "all", binary: Path | None = None, root: Path = ROOT) -> Path:
-    """Build a .deb with dpkg-deb; no maintainer script runs exc or hw."""
+    """Build a .deb with dpkg-deb; no maintainer script runs gencai or hw."""
     if shutil.which("dpkg-deb") is None:
         raise RuntimeError("dpkg-deb is required (Debian/Ubuntu package dpkg-dev)")
     version = read_version(root)
