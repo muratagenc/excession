@@ -109,4 +109,7 @@ level 2); portability (wasm/GPU); the quality of the AI assistant.
 
 | date | release | task | metric | value | CI | machine | versions |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | none yet | — | — | — |
+| 2026-12-07 | 0.1.0 (HEAD 7a32d35) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 18.97× | [18.65, 19.27] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | perf-1 opt 1 (D-050) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 8.06× | [7.86, 8.30] n=10 | Linux x86_64 | CPython 3.12.3 |
+
+Budget (≤ 1.5× geomean, no task > 3×): **not met** (B2 8.06×). B1, B3, B4, L2, L3, C1: not measured yet. Raw data in bench/results/.

@@ -50,6 +50,12 @@ PY_RESERVED: frozenset[str] = frozenset(keyword.kwlist) | frozenset({
 })
 
 
+# perf-1 (D-050): statically scalar kinds; exc_copy returns these unchanged, so the call can be skipped.
+_SCALAR_KINDS = frozenset({"Int", "Float", "Bool", "Str"})
+_I64_MIN = -(1 << 63)
+_I64_MAX = (1 << 63) - 1
+
+
 def _mangle(name: str) -> str:
     if name in PY_RESERVED or name.startswith("_exc_") or name.startswith("_u_"):
         return f"_u_{name}"
@@ -102,6 +108,12 @@ class CodeGenerator:
 
     def _ty(self, expr: Expr) -> Ty:
         return self.expr_types.get(id(expr), TY_UNKNOWN)
+
+    def _copy(self, val: ast.expr, src: Expr, span: Span) -> ast.expr:
+        """D-033 copy, elided when the checker proved an immutable scalar type (perf-1, D-050)."""
+        if self._ty(src).kind in _SCALAR_KINDS:
+            return val
+        return _call_helper("_exc_copy", [val], span)
 
     def _maybe_check_any(
         self,
@@ -157,6 +169,22 @@ class CodeGenerator:
             _loc(attr, sp)
             return attr
         return self._emit_expr(expr)
+
+    def _emit_typed_arith(self, expr: Expr, op: str, kind: str, sp: Span) -> ast.expr:
+        """perf-1 (D-050): Float+-* is plain IEEE-754 (same as the helper); Int+-* keeps the E030 check inline."""
+        pyop = {"+": ast.Add(), "-": ast.Sub(), "*": ast.Mult()}[op]
+        raw = _loc(ast.BinOp(left=self._emit_expr(expr.left), op=pyop, right=self._emit_expr(expr.right)), sp)
+        if kind == "Float":
+            return raw
+        tmp_store = _name("_exc_t", sp, ast.Store())
+        walrus = _loc(ast.NamedExpr(target=tmp_store, value=raw), sp)
+        in_range = _loc(ast.Compare(
+            left=_const(_I64_MIN, sp),
+            ops=[ast.LtE(), ast.LtE()],
+            comparators=[walrus, _const(_I64_MAX, sp)],
+        ), sp)
+        overflow = _call_helper("_exc_check_i64", [_name("_exc_t", sp), *self._span_args(sp)], sp)
+        return _loc(ast.IfExp(test=in_range, body=_name("_exc_t", sp), orelse=overflow), sp)
 
     def _span_args(self, span: Span) -> list[ast.expr]:
         return [
@@ -276,7 +304,7 @@ class CodeGenerator:
             expected = self.stmt_types.get(id(stmt))
             val = self._maybe_check_any(val, self._ty(stmt.value), expected, sp)
             # D-033 value semantics: deep-copy gencai lists/records on every binding.
-            copied = _call_helper("_exc_copy", [val], sp)
+            copied = self._copy(val, stmt.value, sp)
             assign = ast.Assign(
                 targets=[_name(_mangle(stmt.name), sp, ast.Store())],
                 value=copied,
@@ -291,7 +319,7 @@ class CodeGenerator:
                 self.stmt_types.get(id(stmt)),
                 sp,
             )
-            val = _call_helper("_exc_copy", [raw_val], sp)
+            val = self._copy(raw_val, stmt.value, sp)
             if isinstance(stmt.target, Ident):
                 assign = ast.Assign(
                     targets=[_name(_mangle(stmt.target.name), stmt.target.span, ast.Store())],
@@ -335,7 +363,7 @@ class CodeGenerator:
                     ret_expected,
                     sp,
                 )
-                ret = ast.Return(value=_call_helper("_exc_copy", [raw_ret], sp))
+                ret = ast.Return(value=self._copy(raw_ret, stmt.value, sp))
             _loc(ret, sp)
             return [ret]
 
@@ -466,7 +494,7 @@ class CodeGenerator:
 
         if isinstance(expr, ListLit):
             lst = ast.List(
-                elts=[_call_helper("_exc_copy", [self._emit_expr(it)], it.span) for it in expr.items],
+                elts=[self._copy(self._emit_expr(it), it, it.span) for it in expr.items],
                 ctx=ast.Load(),
             )
             _loc(lst, sp)
@@ -533,6 +561,9 @@ class CodeGenerator:
                 )
                 _loc(c, sp)
                 return c
+            lk, rk = self._ty(expr.left).kind, self._ty(expr.right).kind
+            if op in ("+", "-", "*") and lk == rk and lk in ("Int", "Float"):
+                return self._emit_typed_arith(expr, op, lk, sp)
             helper_map = {
                 "+": "_exc_add",
                 "-": "_exc_sub",
@@ -617,7 +648,7 @@ class CodeGenerator:
                 raw_a = self._emit_expr(a.value)
                 if recv_ty.kind == "List" and expr.callee.field == "append":
                     raw_a = self._maybe_check_any(raw_a, self._ty(a.value), recv_ty.elem, a.span)
-                method_args.append(_call_helper("_exc_copy", [raw_a], a.span))
+                method_args.append(self._copy(raw_a, a.value, a.span))
             arg_list = ast.List(elts=method_args, ctx=ast.Load())
             _loc(arg_list, sp)
             return _call_helper(
@@ -657,7 +688,7 @@ class CodeGenerator:
                             rec.fields.get(a.name),
                             a.span,
                         )
-                        val = _call_helper("_exc_copy", [raw_v], a.span)
+                        val = self._copy(raw_v, a.value, a.span)
                         kws.append(_loc(ast.keyword(arg=_mangle(a.name), value=val), a.span))
                 else:
                     for fname, a in zip(rec.field_order, expr.args):
@@ -667,7 +698,7 @@ class CodeGenerator:
                             rec.fields.get(fname),
                             a.span,
                         )
-                        val = _call_helper("_exc_copy", [raw_v], a.span)
+                        val = self._copy(raw_v, a.value, a.span)
                         kws.append(_loc(ast.keyword(arg=_mangle(fname), value=val), a.span))
                 return _call_helper(_mangle(name), [], sp, keywords=kws)
 
@@ -689,7 +720,7 @@ class CodeGenerator:
                     elif idx < len(fn_info.param_types):
                         expected_p = fn_info.param_types[idx]
                 raw_v = self._maybe_check_any(self._emit_expr(a.value), self._ty(a.value), expected_p, a.span)
-                val = _call_helper("_exc_copy", [raw_v], a.span)
+                val = self._copy(raw_v, a.value, a.span)
                 if a.name is not None:
                     kw_name = _mangle(a.name) if is_user_fn else a.name
                     copied_kws.append(_loc(ast.keyword(arg=kw_name, value=val), a.span))
@@ -700,7 +731,7 @@ class CodeGenerator:
         # General callable expression
         call = ast.Call(
             func=self._emit_expr(expr.callee),
-            args=[_call_helper("_exc_copy", [self._emit_expr(a.value)], a.span) for a in expr.args],
+            args=[self._copy(self._emit_expr(a.value), a.value, a.span) for a in expr.args],
             keywords=[],
         )
         _loc(call, sp)

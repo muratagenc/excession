@@ -1,0 +1,60 @@
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+# B2 spectral-norm (Benchmarks Game algorithm), n = 100. Float counters because 0.1 has no Int->Float.
+fn eval_a(fi: Float, fj: Float) -> Float
+    let s = fi + fj
+    return 1.0 / (s * (s + 1.0) / 2.0 + fi + 1.0)
+
+fn mul_av(v: List[Float], n: Int) -> List[Float]
+    var out: List[Float] = []
+    var i = 0
+    var fi = 0.0
+    while i < n
+        var acc = 0.0
+        var j = 0
+        var fj = 0.0
+        while j < n
+            acc = acc + eval_a(fi, fj) * v[j]
+            j = j + 1
+            fj = fj + 1.0
+        out.append(acc)
+        i = i + 1
+        fi = fi + 1.0
+    return out
+
+fn mul_atv(v: List[Float], n: Int) -> List[Float]
+    var out: List[Float] = []
+    var i = 0
+    var fi = 0.0
+    while i < n
+        var acc = 0.0
+        var j = 0
+        var fj = 0.0
+        while j < n
+            acc = acc + eval_a(fj, fi) * v[j]
+            j = j + 1
+            fj = fj + 1.0
+        out.append(acc)
+        i = i + 1
+        fi = fi + 1.0
+    return out
+
+let n = 100
+var u: List[Float] = []
+var k = 0
+while k < n
+    u.append(1.0)
+    k = k + 1
+var v: List[Float] = []
+var it = 0
+while it < 10
+    v = mul_atv(mul_av(u, n), n)
+    u = mul_atv(mul_av(v, n), n)
+    it = it + 1
+var vbv = 0.0
+var vv = 0.0
+var m = 0
+while m < n
+    vbv = vbv + u[m] * v[m]
+    vv = vv + v[m] * v[m]
+    m = m + 1
+print vbv / vv
