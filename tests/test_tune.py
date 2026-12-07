@@ -200,13 +200,22 @@ class TuneTests(unittest.TestCase):
 
     # --- Murat decision 5: no speed numbers ------------------------------------------------
     def test_no_speed_numbers_in_messages(self):
-        tenv, _ = _tenv(self.cfg, files={"/proc/meminfo": MEM_LOW}, disk=1, py=(3, 10))
-        facts = gather_facts(tenv)
-        facts["profile"]["gpus"] = [{"vendor": "NVIDIA", "name": "X"}]
-        text = json.dumps(build_suggestions(facts, {"workers": None}, set()))
+        # Word boundaries on both sides: a random temp folder such as /tmp/tmpk2x2lt7a contains "2x" but is a
+        # path, not a speed claim (this made the test flaky ~1 run in 15). The cfg path below always contains
+        # such a fragment so the boundary is exercised every run; core counts 1/8/64 cover the workers message.
         scorecard = (ROOT / "SCORECARD.md").read_text(encoding="utf-8")
-        for m in re.findall(r"\d+(?:\.\d+)?\s*(?:x|×|%)(?![a-z])", text):
-            self.assertIn(m.strip(), scorecard, m)
+        claim = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*(?:x|×|%)(?!\w)")
+        self.assertEqual(claim.findall("/tmp/tmpk2x2lt7a/cfg 0.0 GiB"), [])
+        self.assertEqual(claim.findall("about 3x faster, 12 % less"), ["3x", "12 %"])
+        cfg = self.home / "tmpk2x2lt7a" / "gencai"
+        for cores in (1, 8, 64):
+            with self.subTest(cores=cores):
+                tenv, _ = _tenv(cfg, files={"/proc/meminfo": MEM_LOW}, disk=1, py=(3, 10), affinity=cores)
+                facts = gather_facts(tenv)
+                facts["profile"]["gpus"] = [{"vendor": "NVIDIA", "name": "X"}]
+                text = json.dumps(build_suggestions(facts, {"workers": None}, set()))
+                for m in claim.findall(text):
+                    self.assertIn(m.strip(), scorecard, m)
 
     # --- CLI wiring: real process, no TTY -------------------------------------------------
     def test_cli_no_tty_writes_nothing(self):

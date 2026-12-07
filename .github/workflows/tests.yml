@@ -47,6 +47,26 @@ jobs:
       - name: Run full test suite (isolated stdlib-only mode)
         run: python -I -m unittest discover -s tests -t . -v
 
+  workflow-yaml:
+    name: Strict YAML validation (PyYAML required)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML (CI-only checker dependency, never a gencai runtime dependency)
+        run: python -m pip install pyyaml
+      - name: Validate workflow files (packaging/*.yaml are @VERSION@ templates, checked after rendering)
+        run: python tools/validate-yaml.py --require .github/workflows
+      - name: Self-test - a broken YAML file must fail the check
+        run: |
+          mkdir -p /tmp/bad-yaml
+          printf 'key: [unclosed\n' > /tmp/bad-yaml/bad.yml
+          if python tools/validate-yaml.py --require /tmp/bad-yaml; then
+            echo "validate-yaml.py accepted broken YAML" >&2; exit 1
+          fi
+
   quickstart:
     name: Clean-machine quick start (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

@@ -1,5 +1,7 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
 """D-052 publish-1: store publishing workflow, stable download names, snap recipe (stdlib only)."""
+import importlib.util
+import os
 import re
 import shutil
 import subprocess
@@ -94,6 +96,32 @@ class PublishWorkflowTest(unittest.TestCase):
         for path in WF.glob("*.yml"):
             self.assertNotIn("\t", path.read_text(encoding="utf-8"), path)
 
+    def test_ci_requires_pyyaml_and_selftests_broken_yaml(self):
+        tests_yml = _read(".github/workflows/tests.yml")
+        self.assertIn("pip install pyyaml", tests_yml)
+        self.assertIn("validate-yaml.py --require .github/workflows", tests_yml)
+        self.assertIn("accepted broken YAML", tests_yml)
+
+    def test_require_flag_fails_without_pyyaml_or_on_broken_yaml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shadow = Path(tmp) / "shadow"
+            shadow.mkdir()
+            (shadow / "yaml.py").write_text("raise ImportError('hidden for test')\n")
+            env = dict(os.environ, PYTHONPATH=str(shadow))
+            env.pop("GENCAI_REQUIRE_YAML", None)
+            run = lambda *a: subprocess.run([sys.executable, "tools/validate-yaml.py", *a], cwd=ROOT, env=env,
+                                            capture_output=True, text=True)
+            self.assertEqual(run(".github/workflows").returncode, 0)  # local skip stays allowed
+            self.assertNotEqual(run("--require", ".github/workflows").returncode, 0)
+            if importlib.util.find_spec("yaml") is None:  # probe only; tests stay stdlib-only
+                self.skipTest("PyYAML not installed: parse-error half runs in CI")
+            bad = Path(tmp) / "bad"
+            bad.mkdir()
+            (bad / "bad.yml").write_text("key: [unclosed\n")
+            env.pop("PYTHONPATH")
+            self.assertNotEqual(run("--require", str(bad)).returncode, 0)
+            self.assertNotEqual(run("--require", str(Path(tmp) / "shadow")).returncode, 0)  # zero files
+
 
 class DownloadNamesTest(unittest.TestCase):
     LINK = re.compile(r"releases/latest/download/([A-Za-z0-9._-]+)")
@@ -138,6 +166,14 @@ class DownloadNamesTest(unittest.TestCase):
 
 
 class SnapAndPackagingTest(unittest.TestCase):
+    def test_snap_smoke_test_saves_under_strict_confinement(self):
+        # D-052 dispute 3: the smoke test must save hw.json (not only --no-save) and find it under ~/snap/gencai.
+        snap_job = _job_block(_read(".github/workflows/publish.yml"), "snap")
+        self.assertIn("gencai hw --no-save", snap_job)
+        self.assertRegex(snap_job, r"(?m)^\s+gencai hw > /tmp/snap-hw\.txt")
+        self.assertIn('$HOME/snap/gencai', snap_job)
+        self.assertIn("SNAP_USER_DATA fallback", snap_job)
+
     def test_snapcraft_core24(self):
         snap = _read("packaging/snap/snapcraft.yaml")
         self.assertIn("base: core24", snap)

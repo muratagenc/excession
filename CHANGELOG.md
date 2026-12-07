@@ -23,6 +23,9 @@ Language: no change. Every program prints the same output and the same errors as
   and `SHA256SUMS.txt`. After a release, `publish.yml` uploads the same wheel and sdist to PyPI (`pip install gencai`)
   and the snap to the Snap Store (`sudo snap install gencai`) once the owner's one-time store setup is done.
   Fixed: `build-deb` crashed on the renamed man page, which would have failed every Linux release build.
+- CI: `tools/validate-yaml.py --require` fails when PyYAML is missing instead of silently skipping; a new
+  `workflow-yaml` job uses it. The snap smoke test now saves `hw.json` inside the strict snap. Fixed a flaky tune
+  test that mistook a random temp folder name (`…k2x2…`) for a speed claim.
 - Planned before release (perf-2): `par for` / `par map` / `par reduce` (P1-6) and the checks-off benchmark rows.
 
 ## 0.1.0

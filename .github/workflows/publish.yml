@@ -157,6 +157,17 @@ jobs:
           fi
           python3 -c 'import json; d = json.loads(open("/tmp/snap-check.json").readline()); assert d["code"] == "E040", d'
           gencai hw --no-save   # must degrade, not crash, without hardware-observe/system-observe
+          # D-052 dispute 3: saving must work under strict confinement with no code change, because snapd
+          # sets HOME=$SNAP_USER_DATA. hw.json and the compile cache must land inside ~/snap/gencai/.
+          gencai hw > /tmp/snap-hw.txt 2>&1 || { cat /tmp/snap-hw.txt; echo "::error::gencai hw (with save) failed in the strict snap; D-052 switch rule: add the SNAP_USER_DATA fallback" >&2; exit 1; }
+          gencai run examples/hello.gai > /dev/null   # second run: compile cache read/write
+          saved="$(find "$HOME/snap/gencai" -path '*/gencai/hw.json' -print -quit 2>/dev/null || true)"
+          if [ -z "$saved" ]; then
+            cat /tmp/snap-hw.txt
+            echo "::error::hw.json not found under \$HOME/snap/gencai after gencai hw; D-052 switch rule: add the SNAP_USER_DATA fallback" >&2; exit 1
+          fi
+          echo "::notice title=Snap config dir::hw.json saved at $saved"
+          python3 -c 'import json,sys; d = json.load(open(sys.argv[1])); assert d.get("schema_version") == 1, d' "$saved"
       - name: Check Snap Store credentials and existing revision
         id: store
         env:

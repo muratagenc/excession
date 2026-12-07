@@ -426,3 +426,16 @@ claude-code-1 wanted each asset uploaded twice with versioned + unversioned name
 claude-code-2 wanted a `$SNAP_USER_DATA` fallback in settings (rejected: snapd already sets HOME for strict snaps).
 Rule 2 (sharedlib): **No.** Workflows, recipes and the asset-name test are gencai release infrastructure, not generic
 algorithms; checksum checking is `sha256sum -c`.
+Follow-up (2026-12-07, publish-1 plan items 2/3/4/6, leader [opus]): Status: decided.
+- Action pins checked with `git ls-remote` against upstream: each pinned SHA equals the peeled commit of its tag
+  (`pypa/gh-action-pypi-publish` v1.12.4 = 76f52bc8…, `snapcore/action-build` v1.3.0 = 3bdaa03e…,
+  `snapcore/action-publish` v1.2.0 = 214b86e5…). A second member still confirms (never self-graded).
+- Flaky `test_no_speed_numbers_in_messages`: the core-count hypothesis was wrong. Reproduced (hit on run 15 of 200):
+  a random temp folder such as `/tmp/tmpk2x2lt7a` contains "2x", and the regex had no word boundary. Fixed in the
+  test (boundaries both sides, fixed `tmpk2x2…` path every run, cores 1/8/64): 50/50 runs pass. No product change.
+- `tools/validate-yaml.py --require` (or GENCAI_REQUIRE_YAML=1): a missing PyYAML, a parse error or zero files fails.
+  tests.yml has a `workflow-yaml` job that installs PyYAML, validates the workflows and self-tests a broken file.
+  packaging/*.yaml are `@VERSION@` templates and only parse after rendering, so CI validates the workflows only.
+- Snap smoke test now also runs `gencai hw` with a save and a second `run` (compile cache), and requires `hw.json`
+  (schema_version 1) under `$HOME/snap/gencai`. Switch rule (dispute 3): if that step fails in CI, add the
+  `$SNAP_USER_DATA` fallback to settings/hwprofile config dirs.
