@@ -512,6 +512,7 @@ $HOME fails the guard). sonnet wanted flush/fsync fault injection (not for 0.1.1
 
 ## D-054 2026-12-14 rename-4: back to Excession (owner decision)
 Status: decided by Murat A. Genc (owner); executed by Claude Code, not re-debated (owner decisions are fixed).
+Why: Murat A. Genc chose to keep the original name ("we must stick with the language name excession, remove gai").
 Decision: the language is **Excession** again. Command `exc`, source files `.exc`, `exc FILE.exc` runs a program,
 Python/store package `excession`, repository muratagenc/excession. "gencai" and `.gai` are removed with no aliases
 (nobody outside the project used them; 0.1.0 was released as Excession). The D-048 compatibility layer (deprecated
