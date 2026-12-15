@@ -24,6 +24,13 @@ for arg in "$@"; do
     esac
 done
 
+# Data-folder guard (D-053, same rule as install.sh): a non-empty data folder is removed only if it holds
+# a gencai install (gencai/__init__.py). Anything else (a user folder, $HOME, /) is refused before any change.
+if [ -d "$DATA_DIR" ] && [ -n "$(ls -A "$DATA_DIR" 2>/dev/null)" ] && [ ! -f "${DATA_DIR}/gencai/__init__.py" ]; then
+    printf 'Error: Refusing to remove %s: it is not empty and holds no gencai install (no gencai/__init__.py). Nothing was changed.\n' "$DATA_DIR" >&2
+    exit 1
+fi
+
 is_managed_launcher() {
     [ -f "$1" ] && [ ! -L "$1" ] && (
         grep -qF '# Managed by gencai install.sh' "$1" 2>/dev/null ||
@@ -49,9 +56,11 @@ if [ -f "${LEGACY_DATA_DIR}/excession/__main__.py" ]; then  # rename-compat
     printf 'Removed %s\n' "$LEGACY_DATA_DIR"
 fi
 
-if [ -d "$DATA_DIR" ]; then
-    rm -rf "$DATA_DIR"
+if [ -f "${DATA_DIR}/gencai/__init__.py" ]; then
+    rm -rf "${DATA_DIR:?}"
     printf 'Removed %s\n' "$DATA_DIR"
+elif [ -d "$DATA_DIR" ]; then
+    rmdir "$DATA_DIR" 2>/dev/null && printf 'Removed %s\n' "$DATA_DIR"
 fi
 
 if [ "$PURGE" -eq 1 ]; then

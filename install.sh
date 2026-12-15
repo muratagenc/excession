@@ -128,6 +128,12 @@ if [ -e "${BIN_DIR}/gencai" ] || [ -L "${BIN_DIR}/gencai" ]; then
     fi
 fi
 
+# Data-folder guard (D-053): an existing, non-empty folder is replaced only if it holds a gencai
+# install (gencai/__init__.py). Anything else (a user folder, $HOME, /) is refused before any change.
+if [ -d "$DATA_DIR" ] && [ -n "$(ls -A "$DATA_DIR" 2>/dev/null)" ] && [ ! -f "${DATA_DIR}/gencai/__init__.py" ]; then
+    die "Refusing to install into ${DATA_DIR}: it is not empty and holds no gencai install (no gencai/__init__.py). Nothing was changed. Set GENCAI_DATA_DIR to an empty or new folder."
+fi
+
 # Disk gate (D-049): the one check that stops the install, BEFORE anything is removed or copied.
 # Need = 2 x the files we copy (room for Python's __pycache__) + 1 MiB for settings.
 nearest_existing() {
@@ -148,7 +154,11 @@ case "$FREE_KB" in
 esac
 
 mkdir -p "$DATA_DIR" "$BIN_DIR"
-rm -rf "${DATA_DIR}/gencai" "${DATA_DIR}/examples"
+if [ -f "${DATA_DIR}/gencai/__init__.py" ]; then
+    rm -rf "${DATA_DIR:?}/gencai" "${DATA_DIR:?}/examples"
+elif [ -e "${DATA_DIR}/gencai" ] || [ -e "${DATA_DIR}/examples" ]; then
+    die "Refusing to delete ${DATA_DIR}/gencai or ${DATA_DIR}/examples: not a gencai install."
+fi
 cp -R "${SRC_DIR}/gencai" "${DATA_DIR}/gencai"
 find "${DATA_DIR}/gencai" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 if [ -d "${SRC_DIR}/examples" ]; then
@@ -220,7 +230,12 @@ say ""
 # gencai tune (D-049). Under `curl ... | sh` stdin IS this script, so tune may only ever read the
 # terminal (/dev/tty); without one it reports and changes nothing. It never fails the install.
 say ""
-if [ -z "$TUNE_MODE" ] && [ -z "${CI:-}" ] && (exec </dev/tty) 2>/dev/null; then
+# CI counts only if not "", 0, false or no, in any case (D-053; same rule as gencai/settings.py is_ci).
+IS_CI=1
+case "$(printf '%s' "${CI:-}" | tr -d ' \t' | tr '[:upper:]' '[:lower:]')" in
+    ''|0|false|no) IS_CI=0 ;;
+esac
+if [ -z "$TUNE_MODE" ] && [ "$IS_CI" = 0 ] && (exec </dev/tty) 2>/dev/null; then
     "${BIN_DIR}/gencai" tune </dev/tty || say "warning: gencai tune did not complete; run 'gencai tune' later."
 else
     GENCAI_TUNE="$TUNE_MODE" "${BIN_DIR}/gencai" tune </dev/null || say "warning: gencai tune did not complete; run 'gencai tune' later."

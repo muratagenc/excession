@@ -18,6 +18,13 @@ Language: no change. Every program prints the same output and the same errors as
 - Benchmarks: `python3 tools/bench.py [--quick] [--l3] [--cache off|warm]` runs B1–B4, L2 and L3 against CPython
   reference programs in `bench/`, with 95% bootstrap CIs. Raw data goes in `bench/results/`.
 - Packaging: the version lives only in `gencai/__init__.py`; `pyproject.toml` reads it (dynamic version).
+- hw-fix-1 (D-053): the one-time `gencai tune` tip keeps its marker in the cache folder, and `gencai run` no
+  longer imports `gencai.tune` once the tip was shown (12.235 → 0.287 ms per interactive run, SCORECARD §6).
+  `gencai tune --json` never writes; its errors are JSON with exit code 1. `CI=0/false/no` is not CI. A failed tune
+  save removes its half-written file and exits 1. Tune files record the hardware fingerprint, stop applying on other
+  hardware, and all merge (newest wins per key); `GENCAI_*` variables count as user caps. `install.sh` and `uninstall.sh`
+  refuse a non-empty data folder that holds no gencai install. On a machine already tuned at install, the tip
+  marker is written silently on the first run, so later runs skip the tune import too (12.244 → 0.266 ms). `tools/run-tests.sh` runs the full suite.
 - Downloads and stores (D-052): every release carries stable-named downloads for Windows (`.msi` + `.zip`, x64 and
   ARM64), macOS (`.pkg` + `.tar.gz`, Apple Silicon and Intel) and Linux (`.deb`, `.rpm`, `.tar.gz`), plus wheel, sdist
   and `SHA256SUMS.txt`. After a release, `publish.yml` uploads the same wheel and sdist to PyPI (`pip install gencai`)

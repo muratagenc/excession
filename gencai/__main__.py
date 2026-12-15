@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from gencai import __version__
@@ -96,6 +97,23 @@ def _note(msg: str, argv: list[str]) -> None:
     print(f"note: {msg}", file=sys.stderr)
 
 
+def _maybe_tune_hint() -> None:
+    """D-053: decide from env vars and one stat() whether the tip can still be due, and import
+    `gencai.tune` (~12 ms, gov-1) only then. After the first tip the marker exists and run pays ~nothing."""
+    try:
+        from gencai.settings import NO_WORDS, hint_marker, is_ci
+
+        if is_ci(os.environ) or (os.environ.get("GENCAI_TUNE") or "").strip().lower() in NO_WORDS:
+            return
+        if hint_marker().exists():
+            return
+        from gencai.tune import first_run_hint
+
+        first_run_hint()
+    except Exception:
+        return
+
+
 def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_streams()
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -114,10 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "run":
         from gencai.compiler import run_file
 
-        if sys.stderr.isatty() and sys.stdin.isatty():  # the tip is interactive-only; skip importing tune otherwise
-            from gencai.tune import first_run_hint
-
-            first_run_hint()
+        if sys.stderr.isatty() and sys.stdin.isatty():  # the tip is interactive-only
+            _maybe_tune_hint()
         res = run_file(args.file, capture_stdout=False)
         if not res.ok:
             print(res.render_errors(args.format), file=sys.stderr)

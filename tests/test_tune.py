@@ -190,8 +190,14 @@ class TuneTests(unittest.TestCase):
             facts["profile"]["gpus"] = [{"vendor": vendor, "name": f"{vendor} GPU"}]
             got = {i["id"] for i in build_suggestions(facts, {"workers": None}, set())}
             self.assertIn(expect, got, vendor)
-        ids, _ = self._ids(run=nvidia)
-        self.assertNotIn("gpu-nvidia-driver", ids)  # driver present
+        # Driver present: `which` must find an absolute nvidia-smi, or the branch never runs (hw-fix-1 item 8).
+        tenv, _ = _tenv(self.cfg, run=nvidia)
+        tenv.probe.which = lambda n: "/usr/bin/nvidia-smi" if n == "nvidia-smi" else None
+        facts = gather_facts(tenv)
+        ids = {i["id"] for i in build_suggestions(facts, {"workers": None}, set())}
+        self.assertTrue(facts["nvidia_smi"])
+        self.assertIn("gpu-later", ids)
+        self.assertNotIn("gpu-nvidia-driver", ids)
 
     def test_windows_arm_end_to_end(self):
         tenv, out = _tenv(self.cfg, system="windows", machine="ARM64", affinity=None)

@@ -439,3 +439,72 @@ Follow-up (2026-12-07, publish-1 plan items 2/3/4/6, leader [opus]): Status: dec
 - Snap smoke test now also runs `gencai hw` with a save and a second `run` (compile cache), and requires `hw.json`
   (schema_version 1) under `$HOME/snap/gencai`. Switch rule (dispute 3): if that step fails in CI, add the
   `$SNAP_USER_DATA` fallback to settings/hwprofile config dirs.
+
+## D-053 2026-12-14 hw-fix-1: the 8 gov-1 fixes, tools/run-tests.sh, lazy tune tip
+Status: decided (leader opus; scope fixed by gov-1 ruling A).
+Why: gov-1 found that tune wrote into the config folder, cost ~12 ms per interactive run, could write under --json,
+treated CI=0 as CI, left half files, applied tune values on other hardware, and that install.sh could rm -rf a user folder.
+Decision:
+1. **Tip marker** `.tune-hint-shown` lives in the cache folder (`settings.cache_root`: GENCAI_CACHE_DIR, else
+   LOCALAPPDATA / XDG_CACHE_HOME). The config folder is only read, never created. Unwritable cache: no crash (tip may repeat).
+2. **Lazy tune import:** `__main__._maybe_tune_hint` checks CI, GENCAI_TUNE and the marker (one stat) through
+   `gencai.settings`, and imports `gencai.tune` only if the tip may still be due. To fit the 1 ms target, `settings`
+   now imports `hashlib` lazily and uses `sys.platform` instead of `platform`. Interactive run with the marker present:
+   12.235 ms → 0.287 ms median, n=7, fake TTYs (SCORECARD §6). Target ≤ 1 ms: met. The non-TTY path was already free.
+3. **`--json` never writes:** it comes first in `_mode` and the JSON branch has no write. `--undo --json` is refused
+   (rc 1, JSON error) because removing a file is a write. `--show --json` prints JSON. `main_tune` errors under
+   `--json` print `{"error", "written": null}` to stdout with rc 1. Without `--json` the error rc stays 0.
+4. **CI:** `settings.is_ci`. CI counts unless trimmed and lower-cased it is "", "0", "false" or "no". Used by `_mode`,
+   `first_run_hint` and `__main__`. `install.sh` uses the same rule through `case`.
+5. **Partial write:** the file is opened with "x". On an OSError the `with` closes it, then it is unlinked, and the
+   OSError says "removed the half-written …" or "could NOT remove … delete it yourself". `run_tune` prints the error
+   and returns 1. Rejected: tmp + `os.replace` (sonnet, claude-code-2), because `os.replace` overwrites, which breaks
+   D-049's "never replaces an existing file".
+6. **Fingerprint and merge:** `write_tune_file` records `hardware_fingerprint`. `load_settings(..., fingerprint=)`:
+   tune passes the live one, and the runtime reads hw.json (pure JSON, no probe, only if tune files exist). A file
+   whose fingerprint does not match, or that has none, is skipped with a warning. If the current fingerprint is
+   unknown, files apply ("unknown is never changed", gov-1 C). All valid files merge oldest→newest by NNNN, so the
+   newest wins each key. Order comes from NNNN, not mtime or `written_at` (NNNN is monotonic by construction and
+   survives copying). `user_keys` includes GENCAI_* env (gemini).
+7. **install.sh:** a non-empty DATA_DIR without `gencai/__init__.py` is refused before any change, and the `rm -rf`
+   runs only if `gencai/__init__.py` exists (which also covers $HOME and /).
+8. **GPU test:** the fake `which` returns `/usr/bin/nvidia-smi`. Mutation check: forcing `nvidia_smi=False` fails the
+   new test, while the old assertion passed (it was vacuous).
+E. **tools/run-tests.sh** (bash, pipefail, rc captured) prints "tests: N ran, S skipped; result; rc". It is non-zero on
+   failure, and when 0 tests ran. It is tested against a temp failing suite.
+9. **Follow-up after review (gemini-carbon):** `first_run_hint` returned early when tune files existed and never
+   wrote the marker, so a machine tuned at install imported `gencai.tune` on every interactive run. Now the marker
+   is written (silently, no tip) in that case too. A `tune_files` check in `__main__` was rejected: a directory
+   listing on every run instead of a one-time write. Tuned, no marker, fake TTYs: 12.244 → 0.266 ms median, n=7 (SCORECARD §6).
+10. **uninstall.sh** (pulled in from hw-live-1; same data-loss class as item 7): a non-empty DATA_DIR without
+   `gencai/__init__.py` is refused (rc 1) before any change, launchers included; an empty one is `rmdir`-ed.
+11. "Newest" = NNNN, checked by a test where the newer file has the older mtime. The marker ignores a `cache_dir`
+   from settings.json (SPEC §10); at worst the tip shows once more.
+Evidence: tests/test_hwfix.py, 29 tests. Run on a clean b9df02f checkout with today's test files:
+| item | test(s) | b9df02f | HEAD |
+|---|---|---|---|
+| 1 marker in cache | marker_in_cache_dir…, existing_config_dir_byte_identical | FAIL, FAIL | PASS |
+| 1 robustness | unwritable_cache_does_not_break_run | pass (by design) | PASS |
+| 2 lazy import | marker_present_skips_tune_import, ci_skips_tune_import | FAIL, FAIL | PASS |
+| 9 marker when tuned | tune_files_present_writes_marker_once | FAIL (also FAIL on the pre-fix hw-fix-1 tree) | PASS |
+| 3 --json | json_never_writes (7 subtests), json_error_path…, json_undo_refuses… | FAIL ×7, FAIL, FAIL | PASS |
+| 4 CI | ci_values (7 falsy subtests), install_sh_ci_check | FAIL ×7, FAIL | PASS |
+| 5 partial write | write_error_removes_half_file, run_reports_failed_save_nonzero | FAIL, FAIL | PASS |
+| 6 fingerprint/merge | 6 tests (written…, mismatch…, runtime_uses_hw_json…, unknown…, key_a_then_key_b…, user_caps…) | 5 ERROR, 1 FAIL | PASS |
+| 11 NNNN not mtime | newest_is_file_number_not_mtime | ERROR (no fingerprint= arg; guard, not failing-first) | PASS |
+| 7 install.sh | refuses_folder_with_user_files, refuses_non_empty… / upgrade_over_real_install (control) | FAIL, FAIL / pass | PASS |
+| 10 uninstall.sh | refuses_folder_with_user_file / removes_real_install, missing_folder_is_fine (controls) | FAIL / pass, pass | PASS |
+| 8 GPU | nvidia_driver_present_not_vacuous | pass (non-vacuous shown by mutation: forced nvidia_smi=False → FAIL) | PASS |
+| E run-tests.sh | script_fails_on_failing_suite | pass (tool is new; checked against a failing temp suite) | PASS |
+Full suite: tools/run-tests.sh → "tests: 190 ran, 0 skipped; result: OK; rc=0" (leader's run; self-graded until
+claude-code-1 reproduces it).
+Known gaps (constraints, not vetoes): macOS free RAM → hw-live-1 (gov-1). The run path trusts hw.json's fingerprint,
+so if hardware changes and hw.json is not refreshed, old tune values still apply → the hw-live-1 per-run fingerprint
+check (gov-1 C budget) closes this. (`uninstall.sh` guard: done here, item 10.) The `install.ps1` guard needs parity (gemini) → publish-1b.
+Shared library (rule 2): `is_ci` (env-flag truthiness) and the "close, unlink, report" partial-write pattern are generic.
+Answer: yes, copy both INTO sharedlib with tests (gencai never imports sharedlib, D-017/D-018). This is a builder task
+for the next sharedlib session; nothing outside gencai changed in this step.
+Dissent: sonnet / claude-code-2 preferred atomic tmp+replace (rejected above). sonnet wanted an `__author__` check in
+install.sh (not for 0.1.1; `__init__.py` presence is the brief's rule). sonnet / claude-code-2 wanted mtime or
+`written_at` ordering (rejected: NNNN, item 11). claude-code-2 wanted an explicit `$HOME` refusal (covered: non-empty
+$HOME fails the guard). sonnet wanted flush/fsync fault injection (not for 0.1.1; close errors are inside the `try`).

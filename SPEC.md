@@ -531,8 +531,15 @@ mention: Python
 ## 10. Toolchain settings (D-049)
 
 Read by `gencai/settings.py` (`load_settings`, read-only, never raises). Precedence: `GENCAI_WORKERS` /
-`GENCAI_GPU` / `GENCAI_CACHE_DIR` > user `settings.json` > newest valid `tune-NNNN.json` (created only by
-`gencai tune`, never edited) > defaults. Keys (schema_version 1): `workers` int 1..1024 or null (used by `par`
+`GENCAI_GPU` / `GENCAI_CACHE_DIR` > user `settings.json` > `tune-NNNN.json` files (created only by
+`gencai tune`, never edited) > defaults. Only `settings.json` and `GENCAI_*` are user caps (tune never offers to
+change them). All valid tune files merge, oldest first, so the newest (highest NNNN) wins each key it sets
+(D-053). Each tune file records the `hardware_fingerprint` it was made for; a file made for other hardware, or
+one with no fingerprint, does not apply (one warning). At run time the machine's fingerprint is read from
+hw.json (no probing); if unknown, tune files apply. `CI` counts as CI unless it is empty, `0`, `false` or `no`
+(any case). `gencai tune --json` never writes (with `--undo` it is refused, rc 1); its error path prints one JSON
+object `{"error", "written": null}` and exits 1. The one-time `gencai tune` tip on an interactive `gencai run`
+keeps its marker in the user cache folder (`.tune-hint-shown`), never in the config folder. The marker is also written (with no tip) when tune files already exist, so a tuned machine stops checking after one run. The marker folder is `GENCAI_CACHE_DIR`, else the platform cache folder; a `cache_dir` in `settings.json` is not used for it (reading settings.json would cost the parse the fast path avoids; at worst the tip shows once more). Keys (schema_version 1): `workers` int 1..1024 or null (used by `par`
 from 0.1.1), `gpu` `"auto"|"off"` (used from 0.5), `cache_dir` absolute path or null. Bad values warn once and
 use the default. No setting changes the meaning of a program, only where/how it runs.
 

@@ -131,6 +131,10 @@ level 2); portability (wasm/GPU); the quality of the AI assistant.
 | 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B3 binary-trees depth 12, checks on | wall time ratio gencai/CPython | 2.78× | [2.75, 2.80] n=10 | Linux x86_64 | CPython 3.12.3 |
 | 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B4 fannkuch-redux n=9, checks on | wall time ratio gencai/CPython | 3.07× | [3.00, 3.15] n=10 | Linux x86_64 | CPython 3.12.3 |
 | 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | L2 interop (use python math), checks on | wall time ratio gencai/CPython | 2.83× | [2.77, 2.89] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | 0.1.0 code (b9df02f) | `gencai run` tune-tip check, interactive (fake TTYs), marker present | ms added per run, fresh process | 12.235 ms (imports gencai.tune) | median n=7, range [11.968, 13.510] | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `gencai run` tune-tip check, interactive (fake TTYs), marker present | ms added per run, fresh process | 0.287 ms (gencai.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.272, 2.432] | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | hw-fix-1 build before the marker fix | `gencai run` tune-tip check, interactive (fake TTYs), tune file present, no marker (after 1 warm-up run) | ms added per run, fresh process | 12.244 ms (imports gencai.tune on every run) | median n=7, range [12.020, 14.494]; repeat 12.196 [11.983, 12.472] | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `gencai run` tune-tip check, interactive (fake TTYs), tune file present, marker written by the warm-up run | ms added per run, fresh process | 0.266 ms (gencai.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.261, 0.272]; repeat 0.267 [0.262, 0.326]. Noise: one of 4 series of 7 had a 2.432 ms outlier; the ≤ 1 ms claim is on the median | Linux x86_64 | CPython 3.12.3 |
 
 Geomean over B1–B4 (gencai/CPython): 0.1.0 **30.17×** → 0.1.1 perf-1 **2.92×** cache off, **2.67×** cache warm.
 All ratios are wall time of a fresh process (Python start-up + gencai compile unless cache warm + run); the CPython

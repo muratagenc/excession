@@ -180,7 +180,9 @@ Both installers then run `gencai tune`. It reads your CPU, usable cores, RAM (to
 - It **never edits, moves or deletes an existing file** (not hw.json, not settings.json, not your shell files). The only thing it can write is a new `tune-NNNN.json` next to hw.json, and only after you answer yes (default: no; `a` = yes to all, `q` = none).
 - Under `curl | sh` it asks on your terminal (`/dev/tty`), never on the piped script. With no terminal at all, in CI, or with `--no` / `GENCAI_TUNE=no` it only reports and changes nothing. `install.sh --yes` / `install.ps1 -Yes` (or `GENCAI_TUNE=yes`) applies without asking.
 - Things outside gencai (newer Python, GPU drivers, a C compiler, freeing disk) are printed as commands/links for you to run; gencai never installs software or needs admin rights.
-- `gencai tune --show` shows the settings in use and where each comes from; `gencai tune --undo` removes the newest tune file (only if unchanged). Your own `settings.json` and `GENCAI_WORKERS` / `GENCAI_GPU` / `GENCAI_CACHE_DIR` always win.
+- `gencai tune --show` shows the settings in use and where each comes from; `gencai tune --undo` removes the newest tune file (only if unchanged). Your own `settings.json` and `GENCAI_WORKERS` / `GENCAI_GPU` / `GENCAI_CACHE_DIR` always win. A tune file stops applying if the hardware changes (run `gencai tune` again).
+- `CI=0`, `CI=false` and `CI=no` do not count as CI.
+- `install.sh` refuses to install into a non-empty `GENCAI_DATA_DIR` that holds no gencai install, and changes nothing.
 - In 0.1 no setting changes speed yet: `workers` is used from 0.1.1, GPU from 0.5.
 - The installers stop **before copying anything** if free disk is below what the install needs (2 × the files + 1 MiB).
 
@@ -193,6 +195,7 @@ Both installers then run `gencai tune`. It reads your CPU, usable cores, RAM (to
   ~/.local/share/gencai/uninstall.sh          # Removes ~/.local/bin/gencai and ~/.local/share/gencai
   ~/.local/share/gencai/uninstall.sh --purge  # Also removes ~/.config/gencai/hw.json
   # (Or run ./uninstall.sh from a local clone.)
+  # It refuses (exit 1, nothing changed) if GENCAI_DATA_DIR points at a non-empty folder with no gencai install.
   ```
 - **Windows (`install.ps1`):**
   ```powershell

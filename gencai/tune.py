@@ -6,8 +6,9 @@ Murat's rules, enforced here:
   (opened with mode "x"), and `--undo` deletes only the newest one, only if its checksum still
   matches (a file the user edited is left alone).
 - Every change is listed (what, why, effect, undo) and applied only after "yes". Default is no.
-  No TTY, CI, `--no`, `--json` or GENCAI_TUNE=no: never prompts, never writes (unless --yes or
-  GENCAI_TUNE=yes).
+  `--json` never writes, whatever else is set (D-053). No TTY, CI, `--no` or GENCAI_TUNE=no:
+  never prompts, never writes (unless --yes or GENCAI_TUNE=yes).
+- A tune file records the hardware fingerprint; it stops applying on other hardware (D-053).
 - Things outside gencai (Python, drivers, compilers, disk) are print-only advice.
 - No speed numbers: none are measured yet (SCORECARD.md §6), so messages say "may help".
 """
@@ -27,9 +28,13 @@ from gencai import __version__
 from gencai.hwprofile import NOT_DETECTED, ProbeEnv, _resolve_tool, detect_hardware
 from gencai.settings import (
     CREATED_BY,
+    NO_WORDS,
     SETTINGS_SCHEMA,
+    cache_root,
     checksum,
     config_dir,
+    hint_marker,
+    is_ci,
     load_settings,
     tune_files,
     user_keys,
@@ -39,9 +44,7 @@ GIB = 1024 ** 3
 LOW_DISK_BYTES = 1 * GIB   # below this at a gencai folder: print a warning
 LOW_FREE_RAM_BYTES = 1 * GIB
 LOW_TOTAL_RAM_BYTES = 4 * GIB
-HINT_FILE = ".tune-hint-shown"
 YES_WORDS = ("yes", "y", "1", "true", "on")
-NO_WORDS = ("no", "n", "0", "false", "off")
 
 
 def _default_affinity() -> int | None:
@@ -132,13 +135,7 @@ def _free_ram(tenv: TuneEnv) -> int | None:
 
 
 def _cache_dir(vars_map: Mapping[str, str], system: str) -> str:
-    if vars_map.get("GENCAI_CACHE_DIR"):
-        return vars_map["GENCAI_CACHE_DIR"]
-    if system == "windows":
-        base = vars_map.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-        return str(Path(base) / "gencai" / "cache")
-    base = vars_map.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
-    return str(Path(base) / "gencai")
+    return str(cache_root(vars_map, system))
 
 
 def gather_facts(tenv: TuneEnv) -> dict[str, Any]:
@@ -258,8 +255,9 @@ def _gib(n: Any) -> str:
 # ---------------------------------------------------------------- writing and undo
 
 
-def write_tune_file(folder: Path, settings: dict[str, Any]) -> Path:
-    """Create the next `tune-NNNN.json`. Mode "x": never replaces an existing file."""
+def write_tune_file(folder: Path, settings: dict[str, Any], fingerprint: str | None = None) -> Path:
+    """Create the next `tune-NNNN.json`. Mode "x": never replaces an existing file. If writing fails,
+    the half-written file is removed and the OSError says so (D-053)."""
     folder.mkdir(parents=True, exist_ok=True)
     existing = tune_files(folder)
     num = (existing[0][0] if existing else 0) + 1
@@ -268,6 +266,7 @@ def write_tune_file(folder: Path, settings: dict[str, Any]) -> Path:
         "created_by": CREATED_BY,
         "created_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "gencai_version": __version__,
+        "hardware_fingerprint": fingerprint,
         "settings": settings,
     }
     body["checksum"] = checksum(body)
@@ -275,11 +274,22 @@ def write_tune_file(folder: Path, settings: dict[str, Any]) -> Path:
     for n in range(num, num + 100):
         path = folder / f"tune-{n:04d}.json"
         try:
-            with open(path, "x", encoding="utf-8", newline="\n") as fh:
-                fh.write(payload)
-            return path
+            fh = open(path, "x", encoding="utf-8", newline="\n")
         except FileExistsError:
             continue
+        try:
+            with fh:
+                fh.write(payload)
+            return path
+        except OSError as exc:  # the `with` has closed the file, so Windows lets us remove it
+            try:
+                path.unlink()
+                fate = f"removed the half-written {path.name}"
+            except FileNotFoundError:
+                fate = f"{path.name} was not left behind"
+            except OSError as exc2:
+                fate = f"could NOT remove the half-written {path} ({exc2}); delete it yourself"
+            raise OSError(f"could not save {path.name} ({exc}); {fate}") from exc
     raise OSError("could not create a new tune settings file")
 
 
@@ -302,13 +312,13 @@ def undo(folder: Path) -> tuple[bool, str]:
 
 
 def _mode(args: Any, vars_map: Mapping[str, str], tenv: TuneEnv) -> str:
-    """'yes' | 'no' | 'ask'. Order: --no > GENCAI_TUNE=no > --yes > GENCAI_TUNE=yes > TTY > no."""
+    """'yes' | 'no' | 'ask'. Order: --json > --no > GENCAI_TUNE=no > --yes > GENCAI_TUNE=yes > CI > TTY > no."""
     env_val = (vars_map.get("GENCAI_TUNE") or "").strip().lower()
-    if getattr(args, "no", False) or env_val in NO_WORDS:
+    if getattr(args, "json", False) or getattr(args, "no", False) or env_val in NO_WORDS:
         return "no"
     if getattr(args, "yes", False) or env_val in YES_WORDS:
         return "yes"
-    if getattr(args, "json", False) or vars_map.get("CI"):
+    if is_ci(vars_map):
         return "no"
     try:
         return "ask" if tenv.stdin_isatty() else "no"
@@ -330,13 +340,22 @@ def run_tune(args: Any, tenv: TuneEnv | None = None) -> int:
     vars_map = tenv.probe.env_vars
     folder = config_dir(vars_map, tenv.probe.system)
 
+    as_json = getattr(args, "json", False)
     if getattr(args, "undo", False):
+        if as_json:  # --json never writes, and removing a file is a write (D-053)
+            tenv.out(json.dumps({"error": "--undo cannot be combined with --json (--json never changes files)",
+                                 "written": None}))
+            return 1
         ok, msg = undo(folder)
         tenv.out(msg)
         return 0 if ok else 1
 
-    current, source, warnings = load_settings(vars_map, folder)
     if getattr(args, "show", False):
+        current, source, warnings = load_settings(vars_map, folder)
+        if as_json:
+            tenv.out(json.dumps({"settings": current, "source": source, "warnings": warnings},
+                                indent=2, sort_keys=True))
+            return 0
         for key, val in current.items():
             tenv.out(f"{key} = {json.dumps(val)}   (from {source[key]})")
         for w in warnings:
@@ -344,17 +363,15 @@ def run_tune(args: Any, tenv: TuneEnv | None = None) -> int:
         return 0
 
     facts = gather_facts(tenv)
-    items = build_suggestions(facts, current, user_keys(folder))
+    fingerprint = facts["profile"].get("fingerprint")
+    current, source, warnings = load_settings(vars_map, folder, fingerprint=fingerprint)
+    items = build_suggestions(facts, current, user_keys(folder, vars_map))
     mode = _mode(args, vars_map, tenv)
     chosen: dict[str, Any] = {}
     applyable = [i for i in items if i["kind"] == "apply"]
 
-    if getattr(args, "json", False):
-        if mode == "yes":
-            for i in applyable:
-                chosen.update(i["setting"])
-        written = str(write_tune_file(folder, chosen)) if chosen else None
-        tenv.out(json.dumps({"facts": facts, "suggestions": items, "mode": mode, "written": written,
+    if as_json:
+        tenv.out(json.dumps({"facts": facts, "suggestions": items, "mode": mode, "written": None,
                              "warnings": warnings}, indent=2, sort_keys=True, default=str))
         return 0
 
@@ -393,10 +410,10 @@ def run_tune(args: Any, tenv: TuneEnv | None = None) -> int:
         tenv.out("Nothing changed.")
         return 0
     try:
-        path = write_tune_file(folder, chosen)
+        path = write_tune_file(folder, chosen, fingerprint)
     except OSError as exc:
-        tenv.out(f"warning: could not save settings ({exc}); nothing changed.")
-        return 0
+        tenv.out(f"error: {exc}. No setting was changed.")
+        return 1
     tenv.out(f"Saved {', '.join(f'{k}={v}' for k, v in chosen.items())} to {path} (new file; undo: gencai tune --undo).")
     return 0
 
@@ -425,26 +442,33 @@ def _render_facts(facts: dict[str, Any]) -> str:
 def main_tune(args: Any) -> int:
     try:
         return run_tune(args)
-    except Exception as exc:  # the installer must never fail because of tune
+    except Exception as exc:  # never a traceback; installers wrap tune with `|| say warning`
+        if getattr(args, "json", False):
+            print(json.dumps({"error": f"gencai tune did not complete: {exc}", "written": None}))
+            return 1
         print(f"warning: gencai tune did not complete ({exc}); nothing changed.", file=sys.stderr)
         return 0
 
 
 def first_run_hint(vars_map: Mapping[str, str] | None = None) -> None:
     """Once per user, on an interactive `gencai run`: one stderr line pointing at `gencai tune`.
-    For pip/deb/snap installs, which have no user-level installer hook. No probing, no stdout."""
+    For pip/deb/snap installs, which have no user-level installer hook. No probing, no stdout.
+    The marker goes in the cache folder; the config folder is only read, never created (D-053)."""
     vars_map = os.environ if vars_map is None else vars_map
     try:
-        if vars_map.get("CI") or (vars_map.get("GENCAI_TUNE") or "").lower() in NO_WORDS:
+        if is_ci(vars_map) or (vars_map.get("GENCAI_TUNE") or "").strip().lower() in NO_WORDS:
             return
         if not (sys.stderr.isatty() and sys.stdin.isatty()):
             return
-        folder = config_dir(vars_map)
-        if tune_files(folder) or (folder / HINT_FILE).exists():
+        marker = hint_marker(vars_map)
+        if marker.exists():
             return
-        folder.mkdir(parents=True, exist_ok=True)
-        with open(folder / HINT_FILE, "x", encoding="utf-8") as fh:
-            fh.write("gencai showed the `gencai tune` tip once (D-049).\n")
+        tuned = bool(tune_files(config_dir(vars_map)))
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        with open(marker, "x", encoding="utf-8") as fh:  # written even when already tuned, so later
+            fh.write("gencai showed the `gencai tune` tip once (D-049).\n")  # runs skip the import (D-053)
+        if tuned:
+            return  # already tuned: no tip, just the marker
         print("tip: run `gencai tune` to check this computer for gencai speed settings "
               "(it asks before changing anything).", file=sys.stderr)
     except Exception:
