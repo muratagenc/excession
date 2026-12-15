@@ -238,6 +238,12 @@ exit /b %errorlevel%
     }
 
     Write-Host "Installed excession to $InstallRoot"
+    # D-055: Excession compiles to native code with a C compiler; find one, never install one silently.
+    if ((Get-Command clang -ErrorAction SilentlyContinue) -or (Get-Command gcc -ErrorAction SilentlyContinue) -or (Get-Command cc -ErrorAction SilentlyContinue)) {
+        Write-Host "C compiler found: Excession programs will be compiled to native code."
+    } else {
+        Write-Host "No C compiler found. Install one to compile Excession programs to native code: winget install LLVM.LLVM"
+    }
     Write-Host "Launcher created at $excCmdPath"
     Write-Host ""
 
@@ -257,7 +263,7 @@ exit /b %errorlevel%
     }
     Write-Host ""
     Write-Host "Ready! Try:"
-    Write-Host "  exc run `"$InstallRoot\examples\hello.exc`""
+    Write-Host "  exc `"$InstallRoot\examples\hello.exc`""
 } finally {
     if ($tmpDir -and (Test-Path -LiteralPath $tmpDir)) {
         Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue

@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+"""Speed gate, first version (native-1, D-055; owner rule "always faster than C").
+
+Compares a fresh `tools/bench.py --vs-c` result with the committed baseline (bench/baseline-vs-c.json).
+It gates on Excession/C time RATIOS measured in the same job (paired, so a slower CI machine does not fail it),
+using the bootstrap CI so noise alone does not fail it:
+  1. regression: a row fails when its ratio's 95% CI LOWER bound is more than 10% above the baseline ratio;
+  2. lost win:   a row the baseline won (CI upper < 1, "faster than C") fails when its CI lower bound is >= 1.
+A failure blocks the merge unless Murat approves (owner decision 2026-12-14).
+Other machine (CPU model differs from the baseline's, e.g. a CI runner): Excession/C ratios move a little between
+CPUs, so the gate uses 1.25 for rule 1 and checks rule 2 only for wins with >= 20% margin (CI upper <= 0.8).
+Switch rule: when a baseline measured on the runner class is committed, that one is used at full strictness.
+Usage: python3 tools/speed_gate.py BASELINE.json CURRENT.json   (exit 0 pass, 1 fail)
+       python3 tools/speed_gate.py --make-baseline RESULT.json > bench/baseline-vs-c.json
+"""
+from __future__ import annotations
+
+import json
+import sys
+
+THRESHOLD = 1.10
+
+
+def ratios(res: dict) -> dict[str, dict]:
+    out = {}
+    for row in res["rows"]:
+        for k, v in row["ratios"].items():
+            out[f"{row['task']}:{k}"] = v
+    return out
+
+
+def gate(baseline: dict, current: dict, threshold: float = THRESHOLD) -> list[str]:
+    base, cur = ratios(baseline), ratios(current)
+    same_machine = baseline.get("machine", {}).get("cpu") == current.get("machine", {}).get("cpu")
+    if not same_machine:
+        threshold = max(threshold, 1.25)
+    problems = []
+    for key, b in base.items():
+        c = cur.get(key)
+        if c is None:
+            problems.append(f"{key}: missing from the current run")
+            continue
+        lo = c["ci95"][0]
+        if lo > b["ratio"] * threshold:
+            problems.append(f"{key}: regression {b['ratio']:.3f}x -> {c['ratio']:.3f}x (CI low {lo:.3f} > "
+                            f"{threshold:.2f} x baseline)")
+        if b.get("faster_than_c") and lo >= 1.0 and (same_machine or b["ci95"][1] <= 0.8):
+            problems.append(f"{key}: lost a 'faster than C' row ({b['ratio']:.3f}x -> {c['ratio']:.3f}x, "
+                            f"CI low {lo:.3f} >= 1)")
+    return problems
+
+
+def make_baseline(res: dict) -> dict:
+    keep = ("date", "excession", "runs", "cc", "exc_flags", "c_flags", "machine")
+    return {**{k: res[k] for k in keep if k in res},
+            "rows": [{"task": r["task"], "ratios": r["ratios"]} for r in res["rows"]]}
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if len(argv) == 2 and argv[0] == "--make-baseline":
+        print(json.dumps(make_baseline(json.loads(open(argv[1], encoding="utf-8").read())), indent=1))
+        return 0
+    if len(argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    base = json.loads(open(argv[0], encoding="utf-8").read())
+    cur = json.loads(open(argv[1], encoding="utf-8").read())
+    problems = gate(base, cur)
+    for p in problems:
+        print("SPEED GATE FAIL " + p)
+    if not problems:
+        print(f"speed gate: pass ({len(ratios(base))} rows vs baseline {base.get('date', '?')})")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

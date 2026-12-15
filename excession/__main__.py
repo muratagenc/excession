@@ -2,13 +2,14 @@
 """Excession 0.1 CLI: the `exc` command (`bin/exc`) and `python3 -m excession`.
 
 Commands:
-  exc run FILE.exc                    Compile and run a program
+  exc FILE.exc [-O debug|default|max] Compile to native code (cached) and run it -- the usual way
+  exc build FILE.exc [-o OUT] [-O ..] Write a native executable
+  exc run FILE.exc                    Same as `exc FILE.exc` (alias)
   exc check [--format=text|json] FILE Check a program without running it
   exc explain CODE                    Show plain-English help for an error code
   exc hw [--json] [--explain]         Detect hardware and save hw.json (D-019)
   exc tune [--yes|--no|--undo|--show|--json]
                                          Check this computer and offer excession speed settings (D-049)
-  exc FILE.exc                        Run a program (the usual way; same as `exc run FILE.exc`)
 """
 from __future__ import annotations
 
@@ -19,6 +20,26 @@ import sys
 
 from excession import __version__
 # perf-1 (D-051): command modules are imported inside the command that needs them (faster `exc run`).
+
+
+OPT_ALIASES = {"0": "debug", "debug": "debug", "1": "default", "2": "default", "default": "default",
+               "3": "max", "max": "max"}
+
+
+def _add_opt_level(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "-O", "--optimize", default="default", type=lambda v: OPT_ALIASES.get(v.lower(), v),
+        choices=("debug", "default", "max"), metavar="LEVEL",
+        help="debug (-O0: fastest compile), default (-O2), max (-O3: every speed lever, this CPU only). "
+             "Results are identical at every level.",
+    )
+
+
+def _add_native_opts(p: argparse.ArgumentParser) -> None:
+    _add_opt_level(p)
+    p.add_argument("--verbose", action="store_true", help="Say how the program was compiled and run")
+    p.add_argument("--backend", choices=("auto", "native", "python"), default=None,
+                   help="auto (default): native code; python: the bootstrap path (temporary, D-055)")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,6 +58,13 @@ def build_parser() -> argparse.ArgumentParser:
         default="text",
         help="Diagnostic output format on error (default: text)",
     )
+
+    for p in (p_run,):
+        _add_native_opts(p)
+    p_build = sub.add_parser("build", help="Compile an excession (.exc) file to a native executable")
+    p_build.add_argument("file", help="Path to a .exc source file")
+    p_build.add_argument("-o", "--output", default=None, help="Output path (default: FILE without .exc)")
+    _add_opt_level(p_build)
 
     p_check = sub.add_parser("check", help="Check an excession (.exc) file without running it")
     p_check.add_argument("file", help="Path to a .exc source file")
@@ -103,10 +131,44 @@ def _maybe_tune_hint() -> None:
         return
 
 
+def _run_cli(args):
+    """D-055: native code is how Excession runs; the bootstrap path is a marked, temporary fallback."""
+    from excession.compiler import read_source_file, run_file
+
+    backend = args.backend or (os.environ.get("EXCESSION_BACKEND") or "auto").strip().lower()
+    if backend != "python":
+        loaded = read_source_file(args.file)
+        if isinstance(loaded, tuple):
+            from excession import native
+
+            file, src = loaded
+            nat = native.prepare(src, file, args.optimize)
+            if nat.exe:
+                if args.verbose:
+                    print(f"[exc] native program ({'cached' if nat.cached else 'compiled'}, optimize={args.optimize}): "
+                          f"{nat.exe}", file=sys.stderr)
+                return native.run_native(nat.exe, src, file)
+            if backend == "native":
+                from excession.compiler import RunResult
+                from excession.diagnostics import Diagnostic
+
+                return RunResult(ok=False, diagnostics=[Diagnostic(
+                    code="E060", message=f"Cannot compile this program to native code: {nat.reason}.", spans=[])])
+            if nat.reason.startswith("no C compiler"):
+                print(f"note: {nat.reason}; running on the slower bootstrap path.", file=sys.stderr)
+            elif args.verbose and nat.reason != "the program has errors":
+                print(f"[exc] bootstrap path (temporary, D-055): {nat.reason}", file=sys.stderr)
+    elif args.verbose:
+        print("[exc] bootstrap path (--backend=python)", file=sys.stderr)
+    return run_file(args.file, capture_stdout=False)
+
+
 def main(argv: list[str] | None = None) -> int:
     _ensure_utf8_streams()
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv and argv[0].endswith(SOURCE_EXTENSIONS) and not argv[0].startswith("-"):
+    commands = {"run", "build", "check", "explain", "hw", "tune"}
+    if argv and argv[0] not in commands and argv[0] not in ("-h", "--help", "--version") \
+            and any(a.endswith(SOURCE_EXTENSIONS) and not a.startswith("-") for a in argv):
         argv = ["run", *argv]
     ap = build_parser()
     args = ap.parse_args(argv)
@@ -120,11 +182,18 @@ def main(argv: list[str] | None = None) -> int:
 
         if sys.stderr.isatty() and sys.stdin.isatty():  # the tip is interactive-only
             _maybe_tune_hint()
-        res = run_file(args.file, capture_stdout=False)
+        res = _run_cli(args)
         if not res.ok:
             print(res.render_errors(args.format), file=sys.stderr)
             return 1
         return 0
+
+    if args.cmd == "build":
+        from excession.native import build
+
+        code, msg = build(args.file, args.output, args.optimize)
+        print(msg, file=sys.stderr if code else sys.stdout)
+        return code
 
     if args.cmd == "check":
         from excession.compiler import check_file

@@ -13,9 +13,12 @@ Created by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)) — 
 treats money, percentages and units as real values instead of plain numbers.** It is designed and built in the open
 by a team of AI models from four companies that debate every decision, with Murat making the final call.
 
-> **Status: 0.1, an early working version.** You can write and run real programs today. It runs on top of Python,
-> so it is not fast yet — a native compiler is planned for 0.3. No speed or friendliness claims are made until
-> they are measured on the public [SCORECARD](SCORECARD.md).
+> **Status: 0.1, an early working version.** Excession is a **compiled language**: `exc hello.exc` compiles your
+> program to native machine code (through C, with the C compiler already on your system) and runs it; `exc build`
+> writes the executable. Features not compiled natively yet (money, units, Python modules other than `math`) still
+> run on the bootstrap compiler, shown by `--verbose`. Speed is only claimed where measured on the public
+> [SCORECARD](SCORECARD.md) §6b: on 2026-12-14 native Excession beat plain C (gcc -O2) on B3 and B4 and was slower
+> on B1 and B2.
 
 ---
 
@@ -91,14 +94,28 @@ You need only Python 3.10 or newer — nothing to install with pip.
 ```bash
 git clone https://github.com/muratagenc/excession.git
 cd Excession
-bin/exc run examples/hello.exc
-bin/exc run examples/trading_rule.exc
+bin/exc examples/hello.exc            # compile to native code (cached) and run
+bin/exc build examples/fizzbuzz.exc   # write a native executable ./examples/fizzbuzz
+bin/exc examples/trading_rule.exc
 bin/exc check examples/money.exc      # shows the error above
 bin/exc hw                            # what hardware your machine has
 bin/exc tune                          # suggestions for this machine; asks before any change
 ```
 
-On Windows: `bin\exc.cmd run examples\hello.exc` (or `python -m exc run examples/hello.exc`).
+On Windows: `bin\exc.cmd examples\hello.exc` (or `python -m excession examples/hello.exc`).
+
+You need a C compiler for native code (gcc or clang; see [INSTALL.md](INSTALL.md#c-compiler)). Without one,
+`exc` says so and runs the program on the slower bootstrap path.
+
+**Optimize levels** (`-O` / `--optimize`), identical results at every level:
+
+| level | flag | what it does |
+|---|---|---|
+| debug | `-O debug` or `-O0` | fastest compile, debug info |
+| default | (none), `-O1`, `-O2` | optimized native code that runs on any machine of this kind |
+| max | `-O max` or `-O3` | every speed lever: tuned for this exact CPU, unrolled loops; the level measured vs C |
+
+`--verbose` tells you whether the program ran as native code.
 
 ## Install
 
@@ -147,7 +164,8 @@ The full design is in **[SPEC.md](SPEC.md)**.
 | Native packages: apt, Homebrew, winget, Scoop, Chocolatey, Snap, Flatpak, Docker, Nix, PyPI | in progress |
 | First measured benchmarks; parallel loops on all CPU cores | planned (0.1.1) |
 | Effects, contracts, currencies, `match`, formatter, structured concurrency | planned (0.2) |
-| Native compiler through C, memory model, multithreading, SIMD | planned (0.3) |
+| Native compiler through C for the typed core (numbers, text, lists, records, functions, `math`), `exc build`, `-O` levels | in progress (native-1 built; money/units next) |
+| Memory model, multithreading, SIMD, parallel loops on all cores | planned (0.3) |
 | Editor support, AI-agent tools, packages, online playground — public launch | planned (0.4) |
 | Arrays on GPUs and TPUs (0.5) · quantum programs (0.6) · certified profile for implant-class devices (0.7) · translated keywords and user studies (0.8) | planned |
 

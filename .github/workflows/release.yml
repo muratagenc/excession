@@ -264,7 +264,7 @@ jobs:
           RPM="$(ls ~/rpmbuild/RPMS/noarch/excession-$V-*.noarch.rpm)"
           rm -rf /tmp/rpm-root && mkdir /tmp/rpm-root && (cd /tmp/rpm-root && rpm2cpio "$RPM" | cpio -idm --quiet)
           test -f /tmp/rpm-root/usr/share/zsh/site-functions/_excession
-          PYTHONPATH=/tmp/rpm-root/usr/share/excession python -m exc run examples/hello.exc
+          PYTHONPATH=/tmp/rpm-root/usr/share/excession python -m excession run examples/hello.exc
           cp "$RPM" dist/excession-linux-noarch.rpm
       - uses: actions/upload-artifact@v4
         with:

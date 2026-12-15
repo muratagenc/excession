@@ -33,3 +33,20 @@ work-stealing pool, decimal C runtime for Money).
 - Stdlib-only Python for the compiler (D-017). The C compiler is an optional system tool (fallback = Python path).
 - No LLM calls anywhere (owner rule). Works on Linux/macOS/Windows (CI matrix); assembly only with portable fallback.
 - Name: Excession, `exc`, `.exc` (D-054). Write decision D-055.
+
+## Added during the build (Murat, 2026-12-14 23:35, fixed): Excession is a COMPILED language, not a script language
+Native compilation is THE execution model, not an optional speed path. `exc build` -> native executable; `exc FILE.exc`
+= compile (cached) + run native. The Python path is a temporary fallback only for not-yet-native features, marked in
+--verbose, scheduled for removal (none at 0.3). No silent fallback because a C compiler is missing: plan how the installer
+provides or finds a toolchain on Linux/macOS/Windows (record in D-055; implement what fits this session).
+Update README/SPEC wording to "compiled language".
+
+## Added during the build (Murat, 2026-12-14 23:45, fixed): optimize parameter
+Add an optimize option to `exc` and `exc build` (levels: debug/fast-compile, default, maximum). The maximum level turns on
+every lever in this brief and is the one benchmarked "vs C". Identical results at every level (tests run each level).
+Compiler optimization only, no LLM. Pick short friendly names (e.g. `--optimize`/`-O`) and document them in README.
+
+## Added during the build (Murat, 2026-12-14 23:50, fixed): familiar gcc flags
+The optimize parameter = gcc/clang-style flags with the same meaning: -O0/-O1/-O2/-O3/-Os/-Ofast, -march=/-mtune=,
+-o FILE, -g, -Wall/-Werror, -j N, -v. Default -O2; maximum (benchmarked vs C) = -O3 -march=native. -Ofast may relax
+float results only if documented and opt-in; every other level gives identical output. Excession-only options: long --names.

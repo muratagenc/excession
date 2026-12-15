@@ -557,6 +557,18 @@ ERROR_CATALOG: dict[str, CatalogEntry] = {
         good_example='use python "math"\nlet n: Float = math.sqrt(2.0)',
         explanation="Values imported from Python are checked when first used as a concrete excession value.",
     ),
+    "E060": CatalogEntry(
+        code="E060",
+        title="Not compiled to native code yet",
+        summary="`--backend=native` was asked for, but this program uses a feature the native back end does not "
+                "compile yet (or no C compiler was found).",
+        bad_example='let cash = $5.00\nprint cash',
+        good_example='let n = 5\nprint n',
+        explanation=(
+            "Excession compiles programs to native code. A few features (money, units, Python modules other than "
+            "`math`) still run on the temporary bootstrap path; drop `--backend=native` to run them (D-055)."
+        ),
+    ),
 }
 
 

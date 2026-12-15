@@ -1,0 +1,408 @@
+{
+ "date": "2026-12-14T23:19:55",
+ "excession": "0.1.1",
+ "runs": 11,
+ "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+ "exc_flags": {
+  "default": [
+   "-std=c11",
+   "-ffp-contract=off",
+   "-w",
+   "-O2"
+  ],
+  "max": [
+   "-std=c11",
+   "-ffp-contract=off",
+   "-w",
+   "-O3",
+   "-march=native",
+   "-fno-math-errno",
+   "-funroll-loops"
+  ]
+ },
+ "c_flags": {
+  "c_O2": [
+   "-O2"
+  ],
+  "c_O3_native": [
+   "-O3",
+   "-march=native"
+  ],
+  "c_O3_native_maxflags": [
+   "-O3",
+   "-march=native",
+   "-fno-math-errno",
+   "-funroll-loops"
+  ],
+  "c_O3_native_fastmath": [
+   "-O3",
+   "-march=native",
+   "-ffast-math"
+  ]
+ },
+ "machine": {
+  "cpu": "AMD Ryzen 3 5425U with Radeon Graphics",
+  "cores": 8,
+  "os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "cpu_governor": "performance"
+ },
+ "rows": [
+  {
+   "task": "b1_nbody",
+   "ratios": {
+    "exc_default/c_O2": {
+     "ratio": 1.1324539791195258,
+     "ci95": [
+      1.128616668766289,
+      1.1365550089702698
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native": {
+     "ratio": 1.219584534662161,
+     "ci95": [
+      1.2163580009839723,
+      1.2232686371297976
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native_maxflags": {
+     "ratio": 1.2225941062620682,
+     "ci95": [
+      1.2178928229695243,
+      1.2273795440372197
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native_fastmath": {
+     "ratio": 1.223612503650231,
+     "ci95": [
+      1.2199293246116825,
+      1.2274385594995592
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2": {
+     "ratio": 1.1287501018769137,
+     "ci95": [
+      1.1263135106191873,
+      1.1313508075523544
+     ],
+     "faster_than_c": false
+    },
+    "exc_max/c_O3_native": {
+     "ratio": 1.2155956825881111,
+     "ci95": [
+      1.2123009735565369,
+      1.2188646645209078
+     ],
+     "faster_than_c": false
+    },
+    "exc_max/c_O3_native_maxflags": {
+     "ratio": 1.2185954108884545,
+     "ci95": [
+      1.214125834661874,
+      1.2239986339534172
+     ],
+     "faster_than_c": false
+    },
+    "exc_max/c_O3_native_fastmath": {
+     "ratio": 1.2196104774402392,
+     "ci95": [
+      1.2158760040362782,
+      1.2235711390204782
+     ],
+     "faster_than_c": false,
+     "control": true
+    }
+   }
+  },
+  {
+   "task": "b2_spectral",
+   "ratios": {
+    "exc_default/c_O2": {
+     "ratio": 1.118405006546535,
+     "ci95": [
+      1.1131369100922823,
+      1.1246574296520528
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native": {
+     "ratio": 1.1371062111865502,
+     "ci95": [
+      1.1315305524360384,
+      1.1431042685545778
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native_maxflags": {
+     "ratio": 1.1376305792148373,
+     "ci95": [
+      1.1329034780593232,
+      1.1428607919215994
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native_fastmath": {
+     "ratio": 4.486248536563121,
+     "ci95": [
+      4.464138136442741,
+      4.509304368240468
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2": {
+     "ratio": 1.097501802053217,
+     "ci95": [
+      1.0942352681833332,
+      1.1011875761840528
+     ],
+     "faster_than_c": false
+    },
+    "exc_max/c_O3_native": {
+     "ratio": 1.1158534775847486,
+     "ci95": [
+      1.1117713977871633,
+      1.1203670334982168
+     ],
+     "faster_than_c": false
+    },
+    "exc_max/c_O3_native_maxflags": {
+     "ratio": 1.1163680450738207,
+     "ci95": [
+      1.1127128491570601,
+      1.1208493910933317
+     ],
+     "faster_than_c": false
+    },
+    "exc_max/c_O3_native_fastmath": {
+     "ratio": 4.402399689304116,
+     "ci95": [
+      4.381784539537442,
+      4.424344116004353
+     ],
+     "faster_than_c": false,
+     "control": true
+    }
+   }
+  },
+  {
+   "task": "b3_binary_trees",
+   "ratios": {
+    "exc_default/c_O2": {
+     "ratio": 0.5744874676505846,
+     "ci95": [
+      0.5655588269833252,
+      0.5817826781229051
+     ],
+     "faster_than_c": true
+    },
+    "exc_default/c_O3_native": {
+     "ratio": 0.569237984908126,
+     "ci95": [
+      0.5612945735485086,
+      0.5775414860522035
+     ],
+     "faster_than_c": true
+    },
+    "exc_default/c_O3_native_maxflags": {
+     "ratio": 0.575351524380326,
+     "ci95": [
+      0.5688884926958347,
+      0.5824752261689277
+     ],
+     "faster_than_c": true
+    },
+    "exc_default/c_O3_native_fastmath": {
+     "ratio": 0.5739875102785238,
+     "ci95": [
+      0.5647930830160697,
+      0.5835068644918774
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_default/c_O2_pool": {
+     "ratio": 4.680947241352139,
+     "ci95": [
+      4.63443334012399,
+      4.727863119195232
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_default/c_O3_native_pool": {
+     "ratio": 5.513955896204977,
+     "ci95": [
+      5.458233765083441,
+      5.574736810463465
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2": {
+     "ratio": 0.5259482102493744,
+     "ci95": [
+      0.5133492534002726,
+      0.5438341939232889
+     ],
+     "faster_than_c": true
+    },
+    "exc_max/c_O3_native": {
+     "ratio": 0.5211422637168552,
+     "ci95": [
+      0.5063934179647434,
+      0.5386317696948734
+     ],
+     "faster_than_c": true
+    },
+    "exc_max/c_O3_native_maxflags": {
+     "ratio": 0.5267392616058468,
+     "ci95": [
+      0.5159796883662673,
+      0.5413954127146532
+     ],
+     "faster_than_c": true
+    },
+    "exc_max/c_O3_native_fastmath": {
+     "ratio": 0.5254904949816912,
+     "ci95": [
+      0.5115033237806726,
+      0.5424684391425004
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2_pool": {
+     "ratio": 4.285447398755625,
+     "ci95": [
+      4.175927440173306,
+      4.436263356507976
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O3_native_pool": {
+     "ratio": 5.048073976031218,
+     "ci95": [
+      4.949054777120861,
+      5.196788171975922
+     ],
+     "faster_than_c": false,
+     "control": true
+    }
+   }
+  },
+  {
+   "task": "b4_fannkuch",
+   "ratios": {
+    "exc_default/c_O2": {
+     "ratio": 0.9893736568385169,
+     "ci95": [
+      0.9677359423891557,
+      1.0014242515396063
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native": {
+     "ratio": 0.9959103948221801,
+     "ci95": [
+      0.9940266617029795,
+      0.9974483569179323
+     ],
+     "faster_than_c": true
+    },
+    "exc_default/c_O3_native_maxflags": {
+     "ratio": 1.0043940275861605,
+     "ci95": [
+      1.0026227718846719,
+      1.0059743505617584
+     ],
+     "faster_than_c": false
+    },
+    "exc_default/c_O3_native_fastmath": {
+     "ratio": 0.9945471705520552,
+     "ci95": [
+      0.9919394444245918,
+      0.996482057876925
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_default/c_O2_int32": {
+     "ratio": 0.9779361602546595,
+     "ci95": [
+      0.9742783306013147,
+      0.981607147601529
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_default/c_O3_native_int32": {
+     "ratio": 0.9801424383341721,
+     "ci95": [
+      0.9782103547269979,
+      0.9819324117262596
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2": {
+     "ratio": 0.9024805667232672,
+     "ci95": [
+      0.8820562370612187,
+      0.914640993109354
+     ],
+     "faster_than_c": true
+    },
+    "exc_max/c_O3_native": {
+     "ratio": 0.9084432067827051,
+     "ci95": [
+      0.9063451639210496,
+      0.911056457818255
+     ],
+     "faster_than_c": true
+    },
+    "exc_max/c_O3_native_maxflags": {
+     "ratio": 0.916181752934393,
+     "ci95": [
+      0.913537897585941,
+      0.9191165979402576
+     ],
+     "faster_than_c": true
+    },
+    "exc_max/c_O3_native_fastmath": {
+     "ratio": 0.9071997095424364,
+     "ci95": [
+      0.90375458101842,
+      0.9106660124743815
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2_int32": {
+     "ratio": 0.892047583868358,
+     "ci95": [
+      0.8886655729678468,
+      0.8957696790413652
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O3_native_int32": {
+     "ratio": 0.8940600925679631,
+     "ci95": [
+      0.8917341461376871,
+      0.8967288391957717
+     ],
+     "faster_than_c": false,
+     "control": true
+    }
+   }
+  }
+ ]
+}

@@ -519,3 +519,82 @@ Python/store package `excession`, repository muratagenc/excession. "gencai" and 
 `exc`/`.exc` notes, `excession` shim package, legacy config/data folders, Replaces/Obsoletes package lines) is removed
 because it would now point at itself. tests/test_rename_gate.py now guards the dropped name instead.
 History files (decisions.md, CHANGELOG.md, debates/, reports/, bench/results/) keep the names they were written with.
+
+## D-055 2026-12-14 native-1: Excession compiles to native code through C; first measured rows vs C
+Status: decided by [opus] (team leader) on the native-1 debate; implements Murat's orders of 2026-12-14 ("faster than C now",
+"compiled language", "optimize parameter"). Built and measured in this session; verification assigned to a different member.
+Why: the owner order fixes the goal; the team decided how. The six members agreed on byte-identical output, FMA off, floored
+`div`/`mod`, checked Int64, shortest-repr float printing, scaled inputs timed as binaries, paired-ratio gate; all adopted.
+Decision:
+1. **Execution model.** `exc FILE.exc` = compile to C (excession/cgen.py) -> system C compiler -> native executable (cached
+   in the user cache, key = source + compiler fingerprint + cc identity + flags + OS/arch + CPU id for `-O max`) -> run.
+   `exc build FILE.exc [-o OUT]` writes the executable. The Python-hosted path is the bootstrap compiler and a temporary
+   fallback for features not yet native (money/units, `use python` other than `math`, Str methods, untyped generics),
+   shown by `--verbose`; `--backend=native` turns the fallback into error E060. No C compiler -> stderr note every run
+   (never silent) + the bootstrap path; INSTALL.md says how to get one per OS.
+2. **Semantics identical to the bootstrap path (D-007, D-033).** `-std=c11 -ffp-contract=off` at every level, never
+   fast-math (measured: gcc's GNU-mode default contracts B1/B2 to FMA and changes their last digits); Python-repr float
+   printing (500 019 random/edge doubles, 0 mismatches); checked Int64 (`__builtin_*_overflow`, portable fallback);
+   floored `div`/`mod`; E031 on zero divisors; `math` whitelist mapped to libm with domain checks. Any runtime error or
+   possible divergence stops the native program; `exc` then replays the program on the bootstrap path and prints only the
+   output not yet printed plus the exact diagnostic. Calls are sequenced left to right (A-normal form for calls).
+   Values from `use python "math"` must match their typed slot exactly, else the program stays on the bootstrap path (E052
+   is a run-time check there) -- found by the SPEC golden test.
+3. **Speed levers in native-1:** arena allocation; a loop body whose allocations provably cannot escape (no heap value
+   stored outside it, no outer list growth, only read-only callees) releases its arena memory each iteration; list header
+   and first items in one block; read-only-callee copy elision (D-051); strict aliasing on.
+   `-O debug|default|max` (aliases `-O0`, `-O1`/`-O2`, `-O3`): debug = -O0 -g, default = -O2, max = -O3 -march=native
+   -fno-math-errno -funroll-loops (this CPU only; retried without -march=native if the compiler lacks it).
+4. **Benchmarks vs C** (`tools/bench.py --vs-c` -> tools/bench_vs_c.py): plain C references bench/c/*.c (same algorithm,
+   written for this project), scaled inputs (B1 5M steps, B2 n=2000, B3 depth 18, B4 n=10), outputs verified before timing,
+   interleaved rotating runs, paired bootstrap CI. Rows: C -O2, C -O3 -march=native, C with exactly `-O max`'s optimizer
+   flags (control), and for B3 a pool-allocator C control. "Faster than C" only where the CI upper bound < 1.
+   Result 2026-12-14 (SCORECARD §6): faster than C on **B3** (0.52x C -O2 malloc) and **B4** (0.87-0.90x, also vs C with
+   identical flags); slower on B1 (1.13x) and B2 (1.09x); B3 is 4.4x SLOWER than the pool-allocator C control.
+   Single-thread only: native-1 has no parallel loops.
+5. **Speed gate v1** (tools/speed_gate.py, CI job `speed-gate`): gates paired Excession/C ratios from the same job against
+   bench/baseline-vs-c.json; fails when a ratio's CI low bound is > 1.10x baseline or a won row's CI low bound >= 1.
+   On a different CPU model: 1.25x and only wins with >= 20% margin are guarded.
+6. Toolchain (owner: no silent fallback): install.sh / install.ps1 look for cc/gcc/clang and, if none, print the exact
+   per-OS install command (apt/dnf/pacman, `xcode-select --install`, `winget install LLVM.LLVM`); they never install a
+   compiler without asking. Native-2: offer to run that command with a yes/no prompt (TTY only, default no, D-049 rules).
+7. Rule 2 (shared library): the float-repr routine, overflow-checked arithmetic and the bootstrap/paired-ratio gate
+   are generic -> candidates to copy into sharedlib (copied, never imported, D-017); not done in this step.
+Dissent: [sonnet]/[gemini-carbon] wanted tiny programs kept on the bootstrap path to avoid ~0.1-0.3 s first compile;
+rejected by the owner's "compiled language" order (the cache makes later runs native and fast).
+[claude-code-2] wanted all-core rows in this step; deferred to native-2 because native-1 measured single-thread first.
+Switch rule: if a CI speed-gate run fails on noise alone (re-run passes, no code change) twice in a row, widen the
+same-machine threshold to 1.15 and record it here; when native-2 adds a runner-class baseline, use it at full strictness.
+Next levers (native-2): bounds-check hoisting and list-of-records flattening (B1, B2), pool-style tree allocation
+(B3 vs pool C), deterministic parallel loops with fixed chunking (all-core rows, C1), MSVC `cl`, Money in C.
+
+## D-056 2026-12-14 native-1 close-out: corrected B4 reference, control rows, random-expression differential test
+Status: decided by [opus] (team leader), plan steps 2, 3, 4 and 6 of the native-1 synthesis. The build is not yet verified
+by another member (step 1, [claude-code-1]), so native-1 is not committed yet (step 5).
+Why: a "faster than C" row only counts when the C side is a fair comparison. B4 profiling (reports/native-1-b4.md) found
+that our C reference stored 32-bit `int` elements where Excession's Int is 64-bit.
+Decision:
+1. **B4 C reference uses `int64_t` elements** (bench/c/b4_fannkuch.c); `-DINT32` keeps the old build as a control row.
+   Result (n=11): Excession `-O default` ties C -O2 (0.989×, CI [0.968, 1.001]); the native-1 `-O default` B4 rows are
+   withdrawn in SCORECARD §6b. `-O max` stays faster: 0.902× C -O2, 0.916× C with identical `-O max` flags. The cause is
+   gcc's `-funroll-loops` (Excession without it = C, about 178 ms). The claim stands, labelled as a gcc-13.3 measurement
+   that depends on the compiler.
+2. **Control rows** in tools/bench_vs_c.py: C `-O3 -march=native -ffast-math` on every task (verified within 1e-6
+   relative, not identical) and B4 32-bit. Control rows are published but never count as "faster than C" and never
+   trigger the speed gate's lost-win rule (`"control": true`). B2 fast-math C is 4.4× faster than Excession
+   (vectorised reassociated sums). Excession keeps identical output and no fast-math (D-055).
+3. **Gate baseline regenerated** from bench/results/2026-12-14-native1-closeout-vs-c.json. Against the old baseline the
+   gate reported exactly one lost win: `b4_fannkuch:exc_default/c_O3_native_maxflags` 0.951× -> 1.004×. The Excession code
+   did not change; the old comparison was unfair in Excession's favour. Murat's approval rule for lost rows is applied by
+   flagging it to him here and in the session report, without waiting (decision mandate).
+4. **Random-expression differential test** (tests/test_native.py `NativeRandomExpressionTests`, sonnet's proposal): 24
+   programs with a fixed seed, typed Int/Float expressions over runtime `let` values with negatives and Int64-limit values;
+   both paths must match output, error codes and rendered errors; the generator must produce both clean and failing runs.
+5. **native-2 brief queued** (debates/queued/native-2-brief.md): 2a bounds-check hoisting and flat lists, 2b pool-style
+   trees, 2c deterministic all-core loops, 2d MSVC and Money in C.
+Rule 2 (shared library): no new generic algorithm in this step. The random-program generator is Excession-specific. The
+D-055 candidates (float repr, checked arithmetic, ratio gate) are still to be copied in a separate sharedlib session.
+Dissent: none recorded; nobody has verified this yet.
+Switch rule: if claude-code-1's run (or a clang row) shows B4 `-O max` CI upper bound >= 1, the B4 claim is withdrawn
+until native-2a lands.
+

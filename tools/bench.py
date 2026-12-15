@@ -2,7 +2,8 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
 """perf-1 benchmark runner (D-050): excession vs CPython reference, paired process runs, 95% bootstrap CI.
 
-Usage: python3 tools/bench.py [--quick] [--runs N] [--only b2_spectral] [--no-save] [--excession-root DIR] [--label L]
+Usage: python3 tools/bench.py --vs-c [--runs 7]   (native-1: Excession native vs C, tools/bench_vs_c.py)
+       python3 tools/bench.py [--quick] [--runs N] [--only b2_spectral] [--no-save] [--excession-root DIR] [--label L]
 `--excession-root` runs the excession package of another checkout (e.g. a `git worktree` of 0.1.0) for before/after rows.
 Each run is a fresh process (Kalibera-Jones: process-level repetition), order alternates per pair.
 Raw data goes to bench/results/<date>-<host>.json with Python version and machine profile.
@@ -109,6 +110,12 @@ def run_l3(sizes: list[int], runs: int, groot: Path = ROOT) -> list[dict]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--vs-c" in argv:  # native-1 (D-055): Excession native vs C, see tools/bench_vs_c.py
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from bench_vs_c import main as vs_c_main
+
+        return vs_c_main([x for x in argv if x != "--vs-c"])
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--quick", action="store_true", help="3 runs, for CI; no claims from it")
     ap.add_argument("--runs", type=int, default=10)

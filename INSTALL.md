@@ -138,6 +138,21 @@ Prebuilt single-file binaries, `.msi`/`.pkg`/`.deb`/`.rpm` installers are attach
 
 ---
 
+## C compiler
+
+Excession compiles programs to native code with the C compiler already on your computer (D-055). Any of these works:
+
+| system | install |
+|---|---|
+| Debian / Ubuntu | `sudo apt install gcc` |
+| Fedora / RHEL | `sudo dnf install gcc` |
+| Arch | `sudo pacman -S gcc` |
+| macOS | `xcode-select --install` (Apple clang) |
+| Windows | `winget install LLVM.LLVM` (clang) or MSYS2 MinGW gcc; MSVC `cl` support is planned (native-2) |
+
+`exc` looks for `$EXC_CC`, `$CC`, then `cc`, `gcc`, `clang`. Without a compiler, `exc` prints a note and runs the
+program on the slower bootstrap path. Check with `exc examples/hello.exc --verbose`.
+
 ## 5. Verifying downloads with `SHA256SUMS.txt`
 
 Download both the release archive and `SHA256SUMS.txt` into the same directory, then verify:

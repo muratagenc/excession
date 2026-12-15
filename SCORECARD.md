@@ -77,7 +77,7 @@ rate. It is always labelled "LLM proxy, not human data".
 | 0.1 (→Python) | report the ratio vs CPython on B1–B4 (measured in 0.1.1) with all checks on; budget ≤ 1.5× geomean and no task > 3×; no speed claim | 10/10 seeded errors (S-01..S-10) plus S-11/S-14 pass code + must_mention + fix_compiles + vocab_ok; source-mapped tracebacks 100% | L3 cold compile ≤ 200 ms for 1 000 lines |
 | 0.1.1 | B1–B4, L2, L3 cold, and C1 (`par` over processes) rows published | — | — |
 | 0.2 | same budget; L1 within 1.2× of Python `decimal` | S-12, S-13, S-15, S-16 pass; A1 LLM-proxy fix rate ≥ Python messages' rate on the same errors | — |
-| 0.3 (typed→C) | typed subset: B1–B4 ≤ 2× idiomatic C (target, not yet measured); L4 p99.9 pause ≤ 1 ms | — | L3 incremental ≤ 100 ms |
+| 0.3 (typed→C) | typed subset: B1–B4 ≤ 2× idiomatic C (measured early in native-1, §6b: 0.52×–1.14× vs C -O2); owner goal: faster than C on every row; L4 p99.9 pause ≤ 1 ms | — | L3 incremental ≤ 100 ms |
 
 ## 4b. Extended benchmark and evidence rows (tracks and cross-cutting)
 
@@ -135,6 +135,63 @@ level 2); portability (wasm/GPU); the quality of the AI assistant.
 | 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `exc run` tune-tip check, interactive (fake TTYs), marker present | ms added per run, fresh process | 0.287 ms (excession.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.272, 2.432] | Linux x86_64 | CPython 3.12.3 |
 | 2026-12-14 | hw-fix-1 build before the marker fix | `exc run` tune-tip check, interactive (fake TTYs), tune file present, no marker (after 1 warm-up run) | ms added per run, fresh process | 12.244 ms (imports excession.tune on every run) | median n=7, range [12.020, 14.494]; repeat 12.196 [11.983, 12.472] | Linux x86_64 | CPython 3.12.3 |
 | 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `exc run` tune-tip check, interactive (fake TTYs), tune file present, marker written by the warm-up run | ms added per run, fresh process | 0.266 ms (excession.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.261, 0.272]; repeat 0.267 [0.262, 0.326]. Noise: one of 4 series of 7 had a 2.432 ms outlier; the ≤ 1 ms claim is on the median | Linux x86_64 | CPython 3.12.3 |
+
+
+### 6b. Excession native vs C (native-1, D-055), single-thread
+
+Protocol: `python3 tools/bench.py --vs-c --runs 11` (tools/bench_vs_c.py). Same algorithm in plain C (bench/c/*.c),
+scaled inputs, outputs verified before timing (exact for every build except GNU-mode `-O3 -march=native`, which
+contracts to FMA: within 1e-9 relative), interleaved rotating fresh-process runs, paired bootstrap 95% CI of the time
+ratio. A row says "faster than C" only when the CI upper bound is below 1. Raw data:
+bench/results/2026-12-14-native1-vs-c.json and (close-out) bench/results/2026-12-14-native1-closeout-vs-c.json; gate baseline: bench/baseline-vs-c.json. Excession `-O max` = `-O3
+-march=native -fno-math-errno -funroll-loops -ffp-contract=off`; the "`-O max` flags" C row uses the same optimizer
+flags, so a win there is not just compiler flags. No all-core rows yet (native-1 has no parallel loops; native-2).
+
+| date | build | task | metric | value | CI | machine | versions |
+|---|---|---|---|---|---|---|---|
+| 2026-12-14 | native-1 (D-055), Excession `-O default` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O2 | 1.137× (slower than C) | [1.133, 1.141] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O2 | 1.129× (slower than C) | [1.126, 1.133] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O3 -march=native | 1.218× (slower than C) | [1.214, 1.222] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc with `-O max` flags (control) | 1.219× (slower than C) | [1.216, 1.223] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O default` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O2 | 1.117× (slower than C) | [1.113, 1.122] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O2 | 1.091× (slower than C) | [1.084, 1.097] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O3 -march=native | 1.115× (slower than C) | [1.111, 1.118] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc with `-O max` flags (control) | 1.118× (slower than C) | [1.114, 1.122] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O default` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O2 | 0.564× (**faster than C**) | [0.555, 0.572] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O2 | 0.519× (**faster than C**) | [0.513, 0.525] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O3 -march=native | 0.516× (**faster than C**) | [0.509, 0.524] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc with `-O max` flags (control) | 0.522× (**faster than C**) | [0.515, 0.531] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O2, pool allocator (control) | 4.360× (slower than C) | [4.299, 4.418] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O3 -march=native, pool allocator (control) | 5.210× (slower than C) | [5.142, 5.270] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O default` single-thread | B4 fannkuch-redux n=10 | wall time ratio Excession/C gcc -O2 | 0.979× (WITHDRAWN: C reference used 32-bit ints, D-056) | [0.974, 0.984] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B4 fannkuch-redux n=10 | wall time ratio Excession/C gcc -O2 | 0.895× (WITHDRAWN: C reference used 32-bit ints, D-056) | [0.892, 0.899] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B4 fannkuch-redux n=10 | wall time ratio Excession/C gcc -O3 -march=native | 0.896× (WITHDRAWN: C reference used 32-bit ints, D-056) | [0.893, 0.898] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 (D-055), Excession `-O max` single-thread | B4 fannkuch-redux n=10 | wall time ratio Excession/C gcc with `-O max` flags (control) | 0.870× (WITHDRAWN: C reference used 32-bit ints, D-056) | [0.867, 0.872] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O3 -march=native -ffast-math (control; output NOT identical, rel. diff ≤ 1e-6) | 1.220× (slower than this control) | [1.216, 1.224] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O3 -march=native -ffast-math (control; output NOT identical, rel. diff ≤ 1e-6) | 4.402× (slower than this control) | [4.382, 4.424] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O3 -march=native -ffast-math (control; output NOT identical, rel. diff ≤ 1e-6) | 0.525× (control, not a claim) | [0.512, 0.542] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2 | 0.989× (not faster: CI reaches 1) | [0.968, 1.001] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native | 0.996× (**faster than C** -- marginal, under 1%) | [0.994, 0.997] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc with `-O max` flags (control) | 1.004× (slower than C) | [1.003, 1.006] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2, 32-bit int elements (control: the old reference) | 0.978× (control, not a claim) | [0.974, 0.982] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2 | 0.902× (**faster than C**) | [0.882, 0.915] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native | 0.908× (**faster than C**) | [0.906, 0.911] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc with `-O max` flags (control) | 0.916× (**faster than C**) | [0.914, 0.919] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native -ffast-math (control; output NOT identical, rel. diff ≤ 1e-6) | 0.907× (control, not a claim) | [0.904, 0.911] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2, 32-bit int elements (control: the old reference) | 0.892× (control, not a claim) | [0.889, 0.896] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+| 2026-12-14 | native-1 close-out (D-056), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native, 32-bit int elements (control) | 0.894× (control, not a claim) | [0.892, 0.897] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
+
+Summary (2026-12-14, after the native-1 close-out, D-056): Excession native is **faster than C on B3** (0.52× the
+time of malloc/free C -O2; the win is the arena allocator with per-iteration release, same algorithm) but **4.3× slower
+than pool-allocator C**, so the B3 claim is "faster than idiomatic malloc/free C", not "faster than the best C".
+**B4:** the native-1 `-O default` rows are withdrawn -- our C reference used 32-bit `int` elements, and with `int64_t`
+(Excession's Int width) `-O default` ties C -O2 (0.989×, CI reaches 1). `-O max` is still faster (0.90× C -O2, 0.92×
+C with the identical `-O max` flags), but the cause is gcc's `-funroll-loops` helping the generated loops and not the C
+loops (reports/native-1-b4.md): a compiler interaction, measured on gcc 13.3 only. **Slower on B1 (1.13×) and B2
+(1.10×).** Fast-math control: on B2, `-ffast-math` C (vectorised, reassociated, output not identical) is 4.4× faster
+than Excession; on B1/B3/B4 fast-math gives C nothing. Excession never uses fast-math (identical output, D-055).
+Native-2 levers: debates/queued/native-2-brief.md.
 
 Geomean over B1–B4 (excession/CPython): 0.1.0 **30.17×** → 0.1.1 perf-1 **2.92×** cache off, **2.67×** cache warm.
 All ratios are wall time of a fresh process (Python start-up + Excession compile unless cache warm + run); the CPython

@@ -47,6 +47,19 @@ jobs:
       - name: Run full test suite (isolated stdlib-only mode)
         run: python -I -m unittest discover -s tests -t . -v
 
+  speed-gate:
+    name: Speed gate vs C (native-1, D-055)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Excession native vs C (B1-B4, 7 interleaved runs)
+        run: python -I tools/bench.py --vs-c --runs 7 --out vs-c.json
+      - name: Gate on paired Excession/C ratios vs bench/baseline-vs-c.json
+        run: python -I tools/speed_gate.py bench/baseline-vs-c.json vs-c.json
+
   workflow-yaml:
     name: Strict YAML validation (PyYAML required)
     runs-on: ubuntu-latest
@@ -82,21 +95,21 @@ jobs:
       - name: Run README quick-start commands verbatim
         shell: bash
         run: |
-          python -m exc run examples/hello.exc
-          python -m exc run examples/trading_rule.exc
-          python -m exc run examples/fizzbuzz.exc
-          python -m exc run examples/interop.exc
-          python -m exc explain E040
-          python -m exc hw --no-save
-          if python -m exc check examples/money.exc; then
+          python -m excession run examples/hello.exc
+          python -m excession run examples/trading_rule.exc
+          python -m excession run examples/fizzbuzz.exc
+          python -m excession run examples/interop.exc
+          python -m excession explain E040
+          python -m excession hw --no-save
+          if python -m excession check examples/money.exc; then
             echo "Expected money.exc to fail with E040" >&2
             exit 1
           fi
-          if python -m exc check examples/typo.exc; then
+          if python -m excession check examples/typo.exc; then
             echo "Expected typo.exc to fail with E010" >&2
             exit 1
           fi
-          (python -m exc check --format=json examples/money.exc || true) | python -c 'import json,sys; d=json.loads(sys.stdin.readline()); assert d["code"]=="E040", d'
+          (python -m excession check --format=json examples/money.exc || true) | python -c 'import json,sys; d=json.loads(sys.stdin.readline()); assert d["code"]=="E040", d'
           if [[ "$(uname -s)" != MINGW* && "$(uname -s)" != MSYS* ]] && [ -x bin/exc ]; then
             bin/exc run examples/hello.exc
             bin/exc run examples/trading_rule.exc

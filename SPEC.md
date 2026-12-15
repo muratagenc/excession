@@ -14,6 +14,13 @@ Name and files (rename-4, Murat 2026-12-14): the language is **Excession**. Sour
 is `exc`, and `exc FILE.exc` is the way to run a program (`exc run FILE.exc` is the same). The Python package is
 `excession`. The language was briefly called "gencai" (Dec 7-14, 2026); that name and its files are gone (no aliases). See `RENAME.md`.
 
+Compilation model (D-055, Murat 2026-12-14): Excession is a **compiled language**. `exc FILE.exc` compiles the program
+to native machine code (Excession → C → the system C compiler; cached) and runs it; `exc build FILE.exc` writes the
+executable; `-O debug|default|max` picks the optimize level and never changes results. Status: **in progress** --
+the typed core (Int, Float, Bool, text printing and interpolation, lists, records, functions, `while`/`for`/`if`,
+`use python "math"` functions) is native in 0.1.1; money, units, other Python modules and text methods still run on the
+bootstrap (Python-hosted) compiler, which gives the same results and is removed feature by feature (none left at 0.3).
+
 ## 1. Design principles
 
 1. **One canonical form per construct.** No synonyms. `exc fmt` rewrites code into the canonical form (D-002).

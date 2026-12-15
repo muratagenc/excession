@@ -206,6 +206,20 @@ say ""
 # hw.json is created only if missing; an existing one is never changed (D-049).
 "${BIN_DIR}/exc" hw --no-overwrite || true
 
+# D-055: Excession compiles to native code with the system C compiler. Find one; never install one silently.
+if command -v cc >/dev/null 2>&1 || command -v gcc >/dev/null 2>&1 || command -v clang >/dev/null 2>&1; then
+    say "C compiler found: Excession programs will be compiled to native code."
+else
+    say "No C compiler found. Excession needs one to compile programs to native code (until then they run slower)."
+    case "$(uname -s)" in
+        Darwin) say "  Install it with: xcode-select --install" ;;
+        *) if command -v apt-get >/dev/null 2>&1; then say "  Install it with: sudo apt install gcc"
+           elif command -v dnf >/dev/null 2>&1; then say "  Install it with: sudo dnf install gcc"
+           elif command -v pacman >/dev/null 2>&1; then say "  Install it with: sudo pacman -S gcc"
+           else say "  Install gcc or clang with your package manager (see INSTALL.md, 'C compiler')."; fi ;;
+    esac
+fi
+
 # exc tune (D-049). Under `curl ... | sh` stdin IS this script, so tune may only ever read the
 # terminal (/dev/tty); without one it reports and changes nothing. It never fails the install.
 say ""

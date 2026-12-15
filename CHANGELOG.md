@@ -10,6 +10,18 @@ The short-lived name "gencai" (Dec 7-14) and `.gai` files are gone.
 
 Language: no change. Every program prints the same output and the same errors as in 0.1.0.
 
+- **Excession is now compiled to native code (native-1, D-055).** `exc FILE.exc` compiles the program through C with
+  the system C compiler (cached) and runs it; `exc build FILE.exc [-o OUT]` writes the executable; `-O debug|default|max`
+  (`-O0`/`-O2`/`-O3`) picks the optimize level with identical results. Output and errors are byte-identical to the
+  bootstrap path (tests run both). Money, units, `use python` modules other than `math` and text methods still use the
+  bootstrap path (`--verbose` shows it); `--backend=native` makes that an error (E060).
+- First measured rows vs C (SCORECARD §6b, corrected by the native-1 close-out, D-056): faster than malloc/free gcc -O2
+  C on B3 binary-trees (0.52×; 4.3× slower than pool-allocator C); B4 fannkuch: `-O max` 0.90× C -O2 (cause: gcc's
+  loop unroller, reports/native-1-b4.md), `-O default` ties C once the C reference uses 64-bit ints like Excession;
+  slower on B1 n-body (1.13×) and B2 spectral-norm (1.10×). `tools/bench.py --vs-c` also measures fast-math C as a
+  control (not output-identical). Random-expression differential test for the native path.
+- CI speed gate (tools/speed_gate.py) on Excession/C ratios.
+
 - Faster generated code (D-050, D-051): typed arithmetic, division and index operations are emitted inline,
   with the same E030/E031/E050 errors at the same positions. Values that are already fresh are not copied again,
   and records no longer copy their fields twice. B1–B4 geomean vs CPython: 30.17× in 0.1.0, 2.92× now

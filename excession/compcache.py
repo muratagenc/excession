@@ -29,8 +29,8 @@ from pathlib import Path
 from typing import Mapping
 
 FORMAT = b"excession-compile-cache-1\n"
-_COMPILER_FILES = ("ast_nodes", "checker", "codegen", "compcache", "compiler", "diagnostics", "lexer", "money",
-                   "parser", "runtime")
+_COMPILER_FILES = ("ast_nodes", "cgen", "checker", "codegen", "compcache", "compiler", "diagnostics", "lexer",
+                   "money", "native", "parser", "runtime")
 _OFF = ("0", "off", "no", "false")
 
 
