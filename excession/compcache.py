@@ -38,9 +38,15 @@ _OFF = ("0", "off", "no", "false")
 def compiler_fingerprint() -> str:
     h = hashlib.sha256()
     here = Path(__file__).resolve().parent
-    for name in _COMPILER_FILES:
-        h.update(name.encode())
-        h.update((here / f"{name}.py").read_bytes())
+    try:
+        for name in _COMPILER_FILES:
+            h.update(name.encode())
+            h.update((here / f"{name}.py").read_bytes())
+    except OSError:
+        # Standalone binaries (PyInstaller) ship no .py sources: key on the executable itself instead.
+        exe = Path(sys.executable)
+        st = exe.stat()
+        h = hashlib.sha256(b"frozen\0" + str(exe).encode() + b"\0" + f"{st.st_size}:{st.st_mtime_ns}".encode())
     return h.hexdigest()
 
 
