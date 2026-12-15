@@ -598,3 +598,110 @@ Dissent: none recorded; nobody has verified this yet.
 Switch rule: if claude-code-1's run (or a clang row) shows B4 `-O max` CI upper bound >= 1, the B4 claim is withdrawn
 until native-2a lands.
 
+## D-057 2026-12-14 native-2a: the lever is check cost, not bounds checks (measured); B4 faster than C at -O2
+Status: decided by [opus] (team leader), native-2 brief lever (a), owner order "faster than C NOW".
+Why: ablation of the generated C before writing any prover (claude-code-1: "profile first"). Each check was removed in
+turn on the scaled benchmarks (gcc 13.3 -O2, best of 7, ratio vs C -O2):
+- **B2:** all bounds checks off 1.11 → 1.09; `xfdiv` zero test off → 1.02.
+- **B1:** `xm1` on sqrt off → 1.05; all checks off → 1.00.
+- **B4:** all bounds checks off → 0.964.
+- Checked `xadd`/`xsub` and a `cold` `xfail`: 0%.
+Bounds checks are 1-4%. The float checks were the gap, through the encoding of the check: ucomisd's jp+je pair.
+Decision:
+1. `xfdiv` tests `b == ±0.0` as `(bits << 1) == 0` after the divide (exact: Python raises E031 for both zeros).
+2. `math.sqrt` uses `xsqrt`: fails only for `x < 0`. -0.0, nan and inf pass through as in Python.
+3. A loop whose body cannot allocate gets no region mark (`alloc_free`, `find_scalar_fns` greatest fixed point;
+   gemini-hydrogen's point). B2 now has 0 marks and B4 has 1 (the `var perm = perm1` loop).
+4. The runtime compiles cleanly with `-Wall -Werror` (`XUNUSED`, one statement per `if`; gemini-hydrogen's point).
+Result (n=11, bench/results/2026-12-14-native2a-vs-c.json; exc -O2 / C -O2):
+- **B1:** 1.021 [1.018, 1.023]
+- **B2:** 1.023 [1.021, 1.026]
+- **B3:** 0.555 (pool C 4.3-4.6×)
+- **B4:** **0.975 [0.964, 0.984], faster than C** (new won row; `-O max` 0.900)
+Speed gate vs the native-1 close-out: pass, 40 rows.
+Negative results, recorded so nobody repeats them:
+- A sticky error flag is slower (1.14-1.24): the global stores cost more than the branch.
+- Strip-mining B2's `eval_a` into blocks of 4 emits `divpd` but measures 1.13 (no gain at -O2 on Zen 3).
+- `-fno-math-errno`, `-O3` at the default level: ±0.5%.
+- With all checks removed, B1 and B2 only reach 1.00-1.01: single-thread scalar float code is at parity with C.
+Rejected:
+- Bounds-check hoisting/loop versioning as the main 2a lever: worth ≤1% on B1/B2. It moves to a later 2a step for
+  B4 only, worth about 3.5% there.
+- Size-class free lists for B3: B3 already has O(1) release per iteration; the gap to pool C is node size and
+  allocation count. gemini-hydrogen's plan (static empty-leaf node, node + kids list in one allocation) is the 2b design.
+How the brief's ≤1.0 target is met for B1/B2 (mandate: never "open"):
+- **B2:** through lever (c), deterministic all-core loops. Its rows are reported as all-core vs pthreads C, as the
+  owner's rule requires.
+- **B1:** through a record-of-scalars structure-of-arrays layout (flat lists, hypothesis H-2a-SoA: lets gcc SLP the 3
+  axes; the C reference is array-of-structs). It is tested next session by hand-written C first, as here.
+Switch rule: if the SoA hand-test is not below 0.98× C -O2, B1 single-thread goes to the asm/SIMD lever (owner order,
+with portable fallback).
+Rule 2 (shared library): no. These are code-generation details of Excession's C back end.
+Dissent: gemini-hydrogen predicted ~1.00× parity for B1/B2. Measured 1.02; correct in substance.
+
+## D-058 2026-12-14 native-2: familiar gcc flags on `exc` and `exc build` (owner order 23:50)
+Status: decided by [opus].
+Decision:
+- Flags and their gcc meanings: `-O0 -O1 -O2 -O3 -Os -Ofast`, `-march=X`, `-mtune=X`, `-g`, `-Wall`, `-Werror`,
+  `-o FILE`, `-j N`, `-v`. They are split off argv before argparse (`split_gcc_flags`), because argparse reads
+  `-march` as `-m arch`.
+- `-O max` and `--optimize` stay as aliases.
+- **Behaviour change:** `-O3` is gcc's `-O3`. It used to mean `max`.
+- `-o` on `exc FILE.exc` builds and does not run (gcc's meaning).
+- `-Ofast` is the only flag that may change results. It prints a note, and `native.LEVELS` and the
+  no-fast-math test are unchanged.
+- `-Wall`/`-Werror` drop the default `-w`.
+- `-j N` is accepted and validated, and is used from native-2c.
+- `-march=` values must match `[A-Za-z0-9_.+-]`. The cache key covers every effective flag.
+- `exc --help` says `exc` and lists the flags.
+Why: owner order. Tests: tests/test_native2.py (a table-driven flag test, both CLI forms, `-Wall -Werror` on every
+benchmark and example, and the `-Ofast` note).
+Rule 2: no. CLI parsing specific to exc.
+Dissent: none.
+
+
+## D-059 2026-12-15 native-2b: B3 one block per node + shared constant records (2.2x faster), speed gate tightened, B1 to the SIMD lever
+Status: decided by [opus] (team leader), native-2 brief lever (b) + synthesis plan steps 3-5. Not yet verified by
+another member (claude-code-1 asked to); not committed.
+Why: hand ablation of the generated B3 C before changing cgen (reports/native-2b.md §1). Shared static leaf
+0.69 → 0.42 s; node + kids in one block → 0.33 s; pointer-bump arena a further ~10%. Free lists were not needed (D-057).
+Decision (B3, exact under `exc FILE` and standalone `exc build`):
+1. Pointer-bump arena (`xa_p`/`xa_end`; the mark stores both): all programs.
+2. `find_frozen_records`: a record type is frozen when no assignment and no `append`/`pop` has a target path through
+   a value of that type. A frozen record built from literals only (scalars, plain text, `[]`) is one static object
+   (`shared_record`): values have no identity (D-033), so sharing is invisible. Copies stay ordinary arena copies.
+3. A record's list-literal fields are allocated in the record's own block (`xl_in`); growing them later works as
+   before (len == cap → new data block).
+Result (n=11, bench/results/2026-12-15-native2b-vs-c.json; exc -O2):
+- **B3:** 0.555 → **0.240×** malloc C -O2. Pool C control: 4.55 → **2.08×** (`-O max` 1.76×). **Target (< 1.0× pool C)
+  NOT met.**
+- B1 1.020, B2 1.022: unchanged.
+- **B4:** 0.990 [0.982, 0.996]. A B4-only rerun gave 0.997 [0.992, 1.003]. An A/B of old vs new arena on B4 is within
+  0.2% (21 runs), so this is run-to-run variance of a thin margin, not a regression. The -O2 B4 win is fragile;
+  `-O max` 0.91× holds in every run.
+Speed gate (tools/speed_gate.py, plan step 3):
+- Rule 2 on the same machine now fails when the CI **upper** bound is ≥ 1.
+- On another CPU, every win is checked, and a clear loss (CI lower ≥ 1) fails.
+- Tests: a synthetic row with upper 1.02 fails; B4's 0.975 win is protected on another CPU.
+- vs the committed baseline: pass (40 rows). vs the native-2a run (not the baseline): one B4 control row fails,
+  `exc_default/c_O3_native_maxflags`, 0.987 → 0.998, CI upper 1.002. This is the same B4 variance. The baseline is
+  not changed here; it moves when lever (a)+(b) are committed after verification.
+How B3 reaches < 1.0× pool C (mandate: never open). Measured remaining parts (reports/native-2b.md):
+- Two-version length check in `check()`: about 7%.
+- Range-proved `d - 1` / sum overflow checks: about 7%.
+- List header stored inside the record: about 10%.
+All three together measured 1.5× pool C by hand. The rest is the data structure: a growable `List[Node]` against two
+pointer fields.
+Decided path: native-2b2 builds the three items above. Then B3 gets a language-level fixed-size form: VISION's
+records with optional fields, or a fixed-length list type, through an EEP.
+Switch rule: if native-2b2 is not ≤ 1.3× pool C, the fixed-size form is promoted ahead of native-2c.
+B4: bounds-check removal for B4 (D-057, ~3.5%) moves to native-2b2 too, to make the -O2 win robust. claude-code-1's
+prover-refusal and fuzz tests become due with it.
+B1 (plan step 5, D-057 switch rule; reports/native-2b.md §2, 11 runs, identical bits):
+- Plain SoA: 1.085× C -O2, slower. H-2a-SoA is refuted.
+- Pair-split SoA: 1.012× at -O2, and **0.899× C -O2 / 0.914× C -O3 -march=native with AVX2**.
+→ **B1 goes to the SIMD lever.** First form: a cgen pair-split transform plus runtime CPU dispatch (two compiled
+copies, portable baseline fallback, identical bits checked against each other, a SCORECARD row proving the dispatched
+path beats the fallback). This meets the owner's asm/SIMD rules without hand-written assembly.
+Rule 2 (shared library): no. Arena layout and record sharing are code-generation details of Excession's C back end.
+Dissent: gemini-hydrogen estimated 32-48 B/node would keep B3 well above pool C. Confirmed: 2.08×.

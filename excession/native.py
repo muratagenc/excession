@@ -30,6 +30,10 @@ _LEVEL_FLAGS = {
 }
 # Floating-point contraction stays off at every level: FMA would change results (D-055, byte-identical output).
 FORBIDDEN_FLAGS = ("-ffast-math", "-Ofast", "-ffp-contract=fast", "-funsafe-math-optimizations")
+# native-2 (D-058, owner order 2026-12-14 23:50): familiar gcc spellings. Each maps to exactly the gcc flag.
+# -Ofast is the only opt-in that may change results (last float digits; it implies -ffast-math): documented.
+GCC_LEVELS = {"O0": ["-O0"], "O1": ["-O1"], "O2": ["-O2"], "O3": ["-O3"], "Os": ["-Os"], "Ofast": ["-Ofast"]}
+UNSAFE_LEVELS = ("Ofast",)
 
 
 def find_cc(env: dict | None = None) -> str | None:
@@ -48,11 +52,22 @@ def find_cc(env: dict | None = None) -> str | None:
     return None
 
 
-def cc_flags(level: str) -> list[str]:
-    if level not in LEVELS:
+def cc_flags(level: str, extra: tuple[str, ...] | list[str] = ()) -> list[str]:
+    """C compiler flags for an optimize level (LEVELS or a gcc spelling in GCC_LEVELS) plus pass-through flags
+    (-march=, -mtune=, -g, -Wall, -Werror). -Wall/-Werror replace the default -w."""
+    if level in LEVELS:
+        flags = _COMMON + _LEVEL_FLAGS[level]
+    elif level in GCC_LEVELS:
+        flags = _COMMON + GCC_LEVELS[level]
+    else:
         raise ValueError(f"unknown optimize level {level!r}")
-    flags = _COMMON + _LEVEL_FLAGS[level]
-    assert not any(f in FORBIDDEN_FLAGS for f in flags)
+    extra = list(extra)
+    if any(f in ("-Wall", "-Werror") for f in extra):
+        flags = [f for f in flags if f != "-w"]
+    if any(f.startswith("-march=") for f in extra):
+        flags = [f for f in flags if not f.startswith("-march=")]
+    flags = flags + [f for f in extra if f not in flags]
+    assert level in UNSAFE_LEVELS or not any(f in FORBIDDEN_FLAGS for f in flags)
     return flags
 
 
@@ -75,14 +90,16 @@ def _cc_id(cc: str) -> str:
         return real
 
 
-def native_key(source: str, file: str, cc: str, level: str, regions: bool = True) -> str:
+def native_key(source: str, file: str, cc: str, level: str, regions: bool = True,
+               extra: tuple[str, ...] | list[str] = ()) -> str:
     from excession import __version__
     from excession.compcache import compiler_fingerprint
 
     h = hashlib.sha256(b"excession-native-1\0")
-    parts = [__version__, compiler_fingerprint(), _cc_id(cc), " ".join(cc_flags(level)), level, str(regions), file,
+    flags = cc_flags(level, extra)
+    parts = [__version__, compiler_fingerprint(), _cc_id(cc), " ".join(flags), level, str(regions), file,
              platform.system(), platform.machine()]
-    if "-march=native" in cc_flags(level):
+    if "-march=native" in flags:
         parts.append(_cpu_id())
     for p in parts:
         h.update(p.encode("utf-8") + b"\0")
@@ -116,7 +133,8 @@ def exe_suffix() -> str:
     return ".exe" if os.name == "nt" else ""
 
 
-def compile_c(c_source: str, out: str, cc: str, level: str) -> tuple[bool, str]:
+def compile_c(c_source: str, out: str, cc: str, level: str,
+              extra: tuple[str, ...] | list[str] = ()) -> tuple[bool, str]:
     """Write `out` atomically (private temp dir + os.replace); returns (ok, compiler messages)."""
     out_p = Path(out)
     out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -124,7 +142,7 @@ def compile_c(c_source: str, out: str, cc: str, level: str) -> tuple[bool, str]:
         cfile = Path(td) / "prog.c"
         cfile.write_text(c_source, encoding="utf-8")
         tmp_exe = Path(td) / ("prog" + exe_suffix())
-        cmd = [cc, *cc_flags(level), str(cfile), "-o", str(tmp_exe), "-lm"]
+        cmd = [cc, *cc_flags(level, extra), str(cfile), "-o", str(tmp_exe), "-lm"]
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0 and "-march=native" in cmd:  # some compilers (older Apple clang) lack it
             cmd = [c for c in cmd if c != "-march=native"]
@@ -151,12 +169,13 @@ def _bin_dir() -> Path | None:
     return b
 
 
-def prepare(source: str, file: str, level: str = "default", *, regions: bool = True) -> Native:
+def prepare(source: str, file: str, level: str = "default", *, regions: bool = True,
+            extra: tuple[str, ...] | list[str] = ()) -> Native:
     """Native executable for this program (from the cache when unchanged)."""
     cc = find_cc()
     if cc is None:
         return Native(None, "no C compiler found (install one: see INSTALL.md, 'C compiler')")
-    key = native_key(source, file, cc, level, regions)
+    key = native_key(source, file, cc, level, regions, extra)
     bdir = _bin_dir()
     if bdir is not None:
         exe = bdir / (key[:40] + exe_suffix())
@@ -167,7 +186,7 @@ def prepare(source: str, file: str, level: str = "default", *, regions: bool = T
     csrc, why = generate(source, file, regions=regions)
     if csrc is None:
         return Native(None, why or "")
-    ok, msg = compile_c(csrc, str(exe), cc, level)
+    ok, msg = compile_c(csrc, str(exe), cc, level, extra)
     if not ok:
         return Native(None, "internal: the C compiler rejected generated code (please report): " + msg.strip()[:300])
     return Native(str(exe), c_source=csrc)
@@ -214,7 +233,7 @@ def run_native(exe: str, source: str, file: str, *, capture: bool = False):
     return RunResult(ok=res.ok, stdout=full if capture else "", diagnostics=res.diagnostics, sources={file: source})
 
 
-def build(path: str, out: str | None, level: str) -> tuple[int, str]:
+def build(path: str, out: str | None, level: str, extra: tuple[str, ...] | list[str] = ()) -> tuple[int, str]:
     """`exc build FILE.exc [-o OUT]`: (exit code, message)."""
     from excession.compiler import read_source_file
 
@@ -235,7 +254,7 @@ def build(path: str, out: str | None, level: str) -> tuple[int, str]:
             return 1, check_file(path).render_errors()
         return 1, f"error: cannot build a native program yet: {why}"
     target = out or (str(Path(path).with_suffix("")) + exe_suffix())
-    ok, msg = compile_c(csrc, target, cc, level)
+    ok, msg = compile_c(csrc, target, cc, level, extra)
     if not ok:
         return 1, "internal error: the C compiler rejected generated code (please report):\n" + msg
-    return 0, f"built {target} (optimize={level})"
+    return 0, f"built {target} (optimize={level}{''.join(' ' + f for f in extra)})"

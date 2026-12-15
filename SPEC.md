@@ -16,7 +16,8 @@ is `exc`, and `exc FILE.exc` is the way to run a program (`exc run FILE.exc` is 
 
 Compilation model (D-055, Murat 2026-12-14): Excession is a **compiled language**. `exc FILE.exc` compiles the program
 to native machine code (Excession → C → the system C compiler; cached) and runs it; `exc build FILE.exc` writes the
-executable; `-O debug|default|max` picks the optimize level and never changes results. Status: **in progress** --
+executable; `-O0 -O1 -O2 -O3 -Os` (gcc meanings, default `-O2`) and `-O debug|default|max` pick the optimize level and
+never change results; `-Ofast` is the one documented opt-in that may change the last digits of Float results (D-058). Status: **in progress** --
 the typed core (Int, Float, Bool, text printing and interpolation, lists, records, functions, `while`/`for`/`if`,
 `use python "math"` functions) is native in 0.1.1; money, units, other Python modules and text methods still run on the
 bootstrap (Python-hosted) compiler, which gives the same results and is removed feature by feature (none left at 0.3).

@@ -10,6 +10,19 @@ The short-lived name "gencai" (Dec 7-14) and `.gai` files are gone.
 
 Language: no change. Every program prints the same output and the same errors as in 0.1.0.
 
+- **native-2a (D-057): cheaper exact checks; B4 now faster than C at the default level.** Division by zero is tested as
+  one integer branch, `math.sqrt` checks only `x < 0`, and loops that cannot allocate no longer mark/release the arena.
+  Same output and errors. SCORECARD §6b (gcc -O2, n=11): B1 1.137× → 1.021×, B2 1.117× → 1.023×, B4 0.989× → 0.975×
+  (faster than C), B3 0.555×.
+- **native-2b (D-059): binary trees 2.3× faster.** A record built only from literals, of a type the program never
+  changes in place, is now one shared constant (no allocation). A record and its list-literal fields take one
+  allocation, and the arena bumps a pointer. Same output and errors. SCORECARD §6b (gcc -O2, n=11): B3 0.555× →
+  0.240× malloc C. Against pool-allocator C it is still slower: 4.55× → 2.08×. B1/B2 unchanged. B4 0.990×, a
+  thin margin (a rerun gave 0.997×, CI reaching 1). The speed gate now counts a win as lost when its CI reaches 1.
+- **gcc flags (D-058):** `exc` and `exc build` accept `-O0 -O1 -O2 -O3 -Os -Ofast -march= -mtune= -g -Wall -Werror -o -j -v`
+  with gcc's meanings. **Change:** `-O3` now means gcc's `-O3`; the old "every lever" level is `-O max`. `-o FILE` on
+  `exc FILE.exc` builds without running. `exc --help` says `exc`. The generated C now compiles cleanly under `-Wall -Werror`.
+
 - **Excession is now compiled to native code (native-1, D-055).** `exc FILE.exc` compiles the program through C with
   the system C compiler (cached) and runs it; `exc build FILE.exc [-o OUT]` writes the executable; `-O debug|default|max`
   (`-O0`/`-O2`/`-O3`) picks the optimize level with identical results. Output and errors are byte-identical to the

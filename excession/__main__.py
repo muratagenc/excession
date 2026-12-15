@@ -2,8 +2,10 @@
 """Excession 0.1 CLI: the `exc` command (`bin/exc`) and `python3 -m excession`.
 
 Commands:
-  exc FILE.exc [-O debug|default|max] Compile to native code (cached) and run it -- the usual way
-  exc build FILE.exc [-o OUT] [-O ..] Write a native executable
+  exc FILE.exc [gcc-style flags]      Compile to native code (cached) and run it -- the usual way
+  exc FILE.exc -o OUT [flags]         Write a native executable (like `gcc -o`), do not run
+  exc build FILE.exc [-o OUT] [flags] Write a native executable
+  flags (D-058, gcc meanings): -O0 -O1 -O2 (default) -O3 -Os -Ofast -march=X -mtune=X -g -Wall -Werror -j N -v
   exc run FILE.exc                    Same as `exc FILE.exc` (alias)
   exc check [--format=text|json] FILE Check a program without running it
   exc explain CODE                    Show plain-English help for an error code
@@ -30,8 +32,8 @@ def _add_opt_level(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "-O", "--optimize", default="default", type=lambda v: OPT_ALIASES.get(v.lower(), v),
         choices=("debug", "default", "max"), metavar="LEVEL",
-        help="debug (-O0: fastest compile), default (-O2), max (-O3: every speed lever, this CPU only). "
-             "Results are identical at every level.",
+        help="debug (-O0 -g), default (-O2), max (-O3 -march=native: every speed lever, this CPU only). "
+             "Results are identical at every level. gcc spellings -O0 -O1 -O2 -O3 -Os -Ofast also work.",
     )
 
 
@@ -42,16 +44,64 @@ def _add_native_opts(p: argparse.ArgumentParser) -> None:
                    help="auto (default): native code; python: the bootstrap path (temporary, D-055)")
 
 
+GCC_FLAGS_HELP = (
+    "gcc-style flags (same meanings as gcc; D-058): -O0 -O1 -O2 (default) -O3 -Os, -Ofast (opt-in: may change the "
+    "last digits of Float results), -march=X (e.g. native), -mtune=X, -g, -Wall, -Werror, -o FILE, "
+    "-j N (threads for parallel loops; accepted now, used from native-2c), -v (same as --verbose). "
+    "`-O max` / `--optimize max` stay as aliases (-O3 -march=native)."
+)
+_ARCH_RE = __import__("re").compile(r"^[A-Za-z0-9_.+-]{1,64}$")
+
+
+def split_gcc_flags(argv: list[str]) -> tuple[list[str], dict]:
+    """Take gcc-style flags out of argv before argparse (argparse would read -O3 as `-O 3`, -march as `-m arch`).
+    Returns (remaining argv, {"level": str|None, "extra": [..], "verbose": bool, "jobs": int|None})."""
+    from excession.native import GCC_LEVELS
+
+    rest: list[str] = []
+    got: dict = {"level": None, "extra": [], "verbose": False, "jobs": None}
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a[1:] in GCC_LEVELS:
+            got["level"] = a[1:]
+        elif a.startswith(("-march=", "-mtune=")):
+            val = a.split("=", 1)[1]
+            if not _ARCH_RE.match(val):
+                raise SystemExit(f"exc: error: bad value in {a!r} (letters, digits, '_', '.', '+', '-' only)")
+            got["extra"].append(a)
+        elif a in ("-g", "-Wall", "-Werror"):
+            if a not in got["extra"]:
+                got["extra"].append(a)
+        elif a == "-v":
+            got["verbose"] = True
+        elif a == "-j" or (a.startswith("-j") and a[2:].isdigit()):
+            val = a[2:] if a != "-j" else (argv[i + 1] if i + 1 < len(argv) else "")
+            if a == "-j":
+                i += 1
+            if not val.isdigit() or int(val) < 1:
+                raise SystemExit("exc: error: -j needs a positive number of threads (e.g. -j 4)")
+            got["jobs"] = int(val)
+        else:
+            rest.append(a)
+        i += 1
+    return rest, got
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        prog="excession",
-        description="excession 0.1 programming language toolchain (Python 3.10+ stdlib only).",
+        prog="exc",
+        description="Excession programming language: compile and run Excession (.exc) programs. "
+                    "Run a program with `exc hello.exc`.",
+        epilog=GCC_FLAGS_HELP,
     )
-    ap.add_argument("--version", action="version", version=f"excession {__version__}")
+    ap.add_argument("--version", action="version", version=f"exc (Excession) {__version__}")
     sub = ap.add_subparsers(dest="cmd")
 
-    p_run = sub.add_parser("run", help="Compile and run an excession (.exc) file")
+    p_run = sub.add_parser("run", help="Compile and run an Excession (.exc) file (alias of `exc FILE.exc`)",
+                           epilog=GCC_FLAGS_HELP)
     p_run.add_argument("file", help="Path to a .exc source file")
+    p_run.add_argument("-o", "--output", default=None, help="Write the native executable to OUT and do not run it")
     p_run.add_argument(
         "--format",
         choices=("text", "json"),
@@ -61,7 +111,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     for p in (p_run,):
         _add_native_opts(p)
-    p_build = sub.add_parser("build", help="Compile an excession (.exc) file to a native executable")
+    p_build = sub.add_parser("build", help="Compile an Excession (.exc) file to a native executable",
+                             epilog=GCC_FLAGS_HELP)
     p_build.add_argument("file", help="Path to a .exc source file")
     p_build.add_argument("-o", "--output", default=None, help="Output path (default: FILE without .exc)")
     _add_opt_level(p_build)
@@ -142,7 +193,7 @@ def _run_cli(args):
             from excession import native
 
             file, src = loaded
-            nat = native.prepare(src, file, args.optimize)
+            nat = native.prepare(src, file, args.optimize, extra=args.cc_extra)
             if nat.exe:
                 if args.verbose:
                     print(f"[exc] native program ({'cached' if nat.cached else 'compiled'}, optimize={args.optimize}): "
@@ -170,8 +221,22 @@ def main(argv: list[str] | None = None) -> int:
     if argv and argv[0] not in commands and argv[0] not in ("-h", "--help", "--version") \
             and any(a.endswith(SOURCE_EXTENSIONS) and not a.startswith("-") for a in argv):
         argv = ["run", *argv]
+    gcc: dict = {"level": None, "extra": [], "verbose": False, "jobs": None}
+    if argv and argv[0] in ("run", "build"):
+        rest, gcc = split_gcc_flags(argv[1:])
+        argv = [argv[0], *rest]
     ap = build_parser()
     args = ap.parse_args(argv)
+    if args.cmd in ("run", "build"):
+        if gcc["level"] is not None:
+            args.optimize = gcc["level"]
+        args.cc_extra = gcc["extra"]
+        args.jobs = gcc["jobs"]
+        if gcc["verbose"]:
+            args.verbose = True
+        if args.optimize in ("Ofast",):
+            print("note: -Ofast allows fast-math: Float results may differ in the last digits from -O2 "
+                  "(and from the bootstrap path). Use -O3 for identical results.", file=sys.stderr)
 
     if args.cmd is None:
         ap.print_help()
@@ -182,6 +247,12 @@ def main(argv: list[str] | None = None) -> int:
 
         if sys.stderr.isatty() and sys.stdin.isatty():  # the tip is interactive-only
             _maybe_tune_hint()
+        if args.output:  # gcc meaning of -o: write the program, do not run it
+            from excession.native import build
+
+            code, msg = build(args.file, args.output, args.optimize, args.cc_extra)
+            print(msg, file=sys.stderr if code else sys.stdout)
+            return code
         res = _run_cli(args)
         if not res.ok:
             print(res.render_errors(args.format), file=sys.stderr)
@@ -191,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "build":
         from excession.native import build
 
-        code, msg = build(args.file, args.output, args.optimize)
+        code, msg = build(args.file, args.output, args.optimize, args.cc_extra)
         print(msg, file=sys.stderr if code else sys.stdout)
         return code
 

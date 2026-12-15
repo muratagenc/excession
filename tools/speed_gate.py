@@ -6,10 +6,12 @@ Compares a fresh `tools/bench.py --vs-c` result with the committed baseline (ben
 It gates on Excession/C time RATIOS measured in the same job (paired, so a slower CI machine does not fail it),
 using the bootstrap CI so noise alone does not fail it:
   1. regression: a row fails when its ratio's 95% CI LOWER bound is more than 10% above the baseline ratio;
-  2. lost win:   a row the baseline won (CI upper < 1, "faster than C") fails when its CI lower bound is >= 1.
+  2. lost win:   a row the baseline won (CI upper < 1, "faster than C") fails when its CI UPPER bound is >= 1
+                 (native-2b, D-059: a win must stay a measured win; a drift to [0.99, 1.01] is a loss).
 A failure blocks the merge unless Murat approves (owner decision 2026-12-14).
 Other machine (CPU model differs from the baseline's, e.g. a CI runner): Excession/C ratios move a little between
-CPUs, so the gate uses 1.25 for rule 1 and checks rule 2 only for wins with >= 20% margin (CI upper <= 0.8).
+CPUs, so the gate uses 1.25 for rule 1, and rule 2 checks EVERY win but fails only on a clear loss there
+(CI lower >= 1); before D-059 it checked only wins with CI upper <= 0.8, which left B4's 0.975 unprotected.
 Switch rule: when a baseline measured on the runner class is committed, that one is used at full strictness.
 Usage: python3 tools/speed_gate.py BASELINE.json CURRENT.json   (exit 0 pass, 1 fail)
        python3 tools/speed_gate.py --make-baseline RESULT.json > bench/baseline-vs-c.json
@@ -45,9 +47,11 @@ def gate(baseline: dict, current: dict, threshold: float = THRESHOLD) -> list[st
         if lo > b["ratio"] * threshold:
             problems.append(f"{key}: regression {b['ratio']:.3f}x -> {c['ratio']:.3f}x (CI low {lo:.3f} > "
                             f"{threshold:.2f} x baseline)")
-        if b.get("faster_than_c") and lo >= 1.0 and (same_machine or b["ci95"][1] <= 0.8):
+        hi = c["ci95"][1]
+        bound, edge = (hi, "high") if same_machine else (lo, "low")
+        if b.get("faster_than_c") and bound >= 1.0:
             problems.append(f"{key}: lost a 'faster than C' row ({b['ratio']:.3f}x -> {c['ratio']:.3f}x, "
-                            f"CI low {lo:.3f} >= 1)")
+                            f"CI {edge} {bound:.3f} >= 1)")
     return problems
 
 

@@ -99,6 +99,12 @@ RUNTIME_C = r"""
 #include <math.h>
 #include <stdbool.h>
 #include <inttypes.h>
+#if !defined(__GNUC__) && !defined(__clang__)
+#define __builtin_expect(x, y) (x)
+#define XUNUSED
+#else
+#define XUNUSED __attribute__((unused))  /* runtime helpers a program may not use: clean under -Wall -Werror */
+#endif
 typedef union { int64_t i; double f; void *p; } XV;
 typedef struct { int64_t len, cap; XV *d; } XL;
 static const char *const *XLOCP;
@@ -107,11 +113,11 @@ static void xfail(int code, int loc) {
   fprintf(stderr, "error[E%03d]: stopped at %s (run the program with `exc` for the full message)\n", code, XLOCP[loc]);
   exit(1);
 }
-/* ---- bump arena with LIFO marks (D-055) ---- */
-static char **xa_ch; static size_t *xa_cap; static int xa_n, xa_ci; static size_t xa_off;
-typedef struct { int ci; size_t off; } XMark;
-static void xa_grow(size_t n) {
-  int nx = xa_n == 0 ? 0 : xa_ci + 1;
+/* ---- bump arena with LIFO marks (D-055; native-2b: pointer bump, D-059) ---- */
+static char **xa_ch; static size_t *xa_cap; static int xa_n, xa_ci; static char *xa_p, *xa_end;
+typedef struct { int ci; char *p, *end; } XMark;
+XUNUSED static void xa_grow(size_t n) {
+  int nx = xa_p == NULL ? 0 : xa_ci + 1;
   size_t want = (size_t)1 << 20; int k = nx < 8 ? nx : 8; want <<= k; if (want < n) want = n;
   if (nx < xa_n) {
     if (xa_cap[nx] < n) { free(xa_ch[nx]); xa_ch[nx] = (char *)malloc(want); xa_cap[nx] = want; }
@@ -122,46 +128,64 @@ static void xa_grow(size_t n) {
     xa_ch[xa_n] = (char *)malloc(want); xa_cap[xa_n] = want; xa_n++;
   }
   if (!xa_ch[nx]) { fflush(stdout); fputs("error: out of memory\n", stderr); exit(1); }
-  xa_ci = nx; xa_off = 0;
+  xa_ci = nx; xa_p = xa_ch[nx]; xa_end = xa_p + xa_cap[nx];
 }
 static inline void *xalloc(size_t n) {
   n = (n + 15) & ~(size_t)15;
-  if (xa_n == 0 || xa_off + n > xa_cap[xa_ci]) xa_grow(n);
-  void *p = xa_ch[xa_ci] + xa_off; xa_off += n; return p;
+  if (__builtin_expect(n > (size_t)(xa_end - xa_p), 0)) xa_grow(n);
+  void *p = xa_p; xa_p += n; return p;
 }
-static inline XMark xmark(void) { XMark m; m.ci = xa_ci; m.off = xa_off; return m; }
-static inline void xrelease(XMark m) { xa_ci = m.ci; xa_off = m.off; }
+static inline XMark xmark(void) { XMark m; m.ci = xa_ci; m.p = xa_p; m.end = xa_end; return m; }
+static inline void xrelease(XMark m) { xa_ci = m.ci; xa_p = m.p; xa_end = m.end; }
 /* ---- checked Int64 (E030/E031) ---- */
 #if defined(__GNUC__) || defined(__clang__)
-static inline int64_t xadd(int64_t a, int64_t b, int l) { int64_t r; if (__builtin_add_overflow(a, b, &r)) xfail(30, l); return r; }
-static inline int64_t xsub(int64_t a, int64_t b, int l) { int64_t r; if (__builtin_sub_overflow(a, b, &r)) xfail(30, l); return r; }
-static inline int64_t xmul(int64_t a, int64_t b, int l) { int64_t r; if (__builtin_mul_overflow(a, b, &r)) xfail(30, l); return r; }
+static inline int64_t xadd(int64_t a, int64_t b, int l) { int64_t r; if (__builtin_add_overflow(a, b, &r)) xfail(30, l);
+  return r; }
+static inline int64_t xsub(int64_t a, int64_t b, int l) { int64_t r; if (__builtin_sub_overflow(a, b, &r)) xfail(30, l);
+  return r; }
+static inline int64_t xmul(int64_t a, int64_t b, int l) { int64_t r; if (__builtin_mul_overflow(a, b, &r)) xfail(30, l);
+  return r; }
 #else
-static inline int64_t xadd(int64_t a, int64_t b, int l) { if ((b > 0 && a > INT64_MAX - b) || (b < 0 && a < INT64_MIN - b)) xfail(30, l); return a + b; }
-static inline int64_t xsub(int64_t a, int64_t b, int l) { if ((b < 0 && a > INT64_MAX + b) || (b > 0 && a < INT64_MIN + b)) xfail(30, l); return a - b; }
+static inline int64_t xadd(int64_t a, int64_t b, int l) { if ((b > 0 && a > INT64_MAX - b) || (b < 0 && a < INT64_MIN - b)) xfail(30, l);
+  return a + b; }
+static inline int64_t xsub(int64_t a, int64_t b, int l) { if ((b < 0 && a > INT64_MAX + b) || (b > 0 && a < INT64_MIN + b)) xfail(30, l);
+  return a - b; }
 static inline int64_t xmul(int64_t a, int64_t b, int l) {  /* CERT INT32-C pattern */
   if (a > 0) { if (b > 0) { if (a > INT64_MAX / b) xfail(30, l); } else { if (b < INT64_MIN / a) xfail(30, l); } }
   else { if (b > 0) { if (a < INT64_MIN / b) xfail(30, l); } else { if (a != 0 && b < INT64_MAX / a) xfail(30, l); } }
   return a * b;
 }
 #endif
-static inline int64_t xneg(int64_t a, int l) { if (a == INT64_MIN) xfail(30, l); return -a; }
-static inline int64_t xabs(int64_t a, int l) { if (a == INT64_MIN) xfail(30, l); return a < 0 ? -a : a; }
+static inline int64_t xneg(int64_t a, int l) { if (a == INT64_MIN) xfail(30, l);
+  return -a; }
+static inline int64_t xabs(int64_t a, int l) { if (a == INT64_MIN) xfail(30, l);
+  return a < 0 ? -a : a; }
 static inline int64_t xdiv(int64_t a, int64_t b, int l) {
   if (b == 0) xfail(31, l);
   if (a == INT64_MIN && b == -1) xfail(30, l);
-  int64_t q = a / b; if ((a % b != 0) && ((a < 0) != (b < 0))) q--; return q;
+  int64_t q = a / b;
+  if ((a % b != 0) && ((a < 0) != (b < 0))) q--;
+  return q;
 }
 static inline int64_t xmod(int64_t a, int64_t b, int l) {
   if (b == 0) xfail(31, l);
   if (b == -1) return 0;
   int64_t r = a % b; if (r != 0 && ((r < 0) != (b < 0))) r += b; return r;
 }
-static inline double xfdiv(double a, double b, int l) { if (b == 0.0) xfail(31, l); return a / b; }
-static inline double xm1(double r, double a, int l) { if ((isnan(r) && !isnan(a)) || (isinf(r) && isfinite(a))) xfail(51, l); return r; }
+/* native-2 (D-057): b == +-0.0 tested as one integer branch on the bits (measured: ucomisd's jp+je pair cost B2 ~9%) */
+static inline double xfdiv(double a, double b, int l) {
+  double r = a / b; uint64_t u; memcpy(&u, &b, sizeof u); if (__builtin_expect((u << 1) == 0, 0)) xfail(31, l);
+  return r; }
+/* math.sqrt fails only for x < 0 (-0.0 -> -0.0, nan -> nan, inf -> inf, as in Python); measured B1 -9% vs xm1 */
+static inline double xsqrt(double a, int l) { if (__builtin_expect(a < 0.0, 0)) xfail(51, l);
+  return sqrt(a); }
+static inline double xm1(double r, double a, int l) { if ((isnan(r) && !isnan(a)) || (isinf(r) && isfinite(a))) xfail(51, l);
+  return r; }
 static inline double xm2(double r, double a, double b, int l) {
-  if ((isnan(r) && !isnan(a) && !isnan(b)) || (isinf(r) && isfinite(a) && isfinite(b))) xfail(51, l); return r; }
-static inline int64_t xfloor_i(double r, int l) { if (!(r >= -9223372036854775808.0 && r < 9223372036854775808.0)) xfail(51, l); return (int64_t)r; }
+  if ((isnan(r) && !isnan(a) && !isnan(b)) || (isinf(r) && isfinite(a) && isfinite(b))) xfail(51, l);
+  return r; }
+static inline int64_t xfloor_i(double r, int l) { if (!(r >= -9223372036854775808.0 && r < 9223372036854775808.0)) xfail(51, l);
+  return (int64_t)r; }
 /* ---- lists ---- */
 static inline XL *xl_new(int64_t cap) {
   /* header and first items in one arena block (one bump instead of two) */
@@ -169,10 +193,14 @@ static inline XL *xl_new(int64_t cap) {
   l->d = cap ? (XV *)(void *)((char *)l + sizeof(XL)) : NULL; return l; }
 static inline void xl_push(XL *l, XV v) {
   if (l->len == l->cap) { int64_t nc = l->cap ? l->cap * 2 : 4; XV *nd = (XV *)xalloc(sizeof(XV) * (size_t)nc);
-    if (l->len) memcpy(nd, l->d, sizeof(XV) * (size_t)l->len); l->d = nd; l->cap = nc; }
+    if (l->len) memcpy(nd, l->d, sizeof(XV) * (size_t)l->len);
+    l->d = nd; l->cap = nc; }
   l->d[l->len++] = v;
 }
 static inline XV xl_pop(XL *l, int loc) { if (l->len == 0) xfail(50, loc); return l->d[--l->len]; }
+/* native-2b (D-059): list header + items inside an enclosing record's block (one bump per record) */
+static inline XL *xl_in(char *m, int64_t n) { XL *l = (XL *)(void *)m; l->len = n; l->cap = n;
+  l->d = n ? (XV *)(void *)(l + 1) : NULL; return l; }
 static inline XL *xl_copy(const XL *s) { XL *l = xl_new(s->len); if (s->len) memcpy(l->d, s->d, sizeof(XV) * (size_t)s->len); l->len = s->len; return l; }
 static inline XV *xat(XL *l, int64_t i, int loc) { if ((uint64_t)i >= (uint64_t)l->len) xfail(50, loc); return &l->d[i]; }
 static inline XV xvi(int64_t v) { XV x; x.i = v; return x; }
@@ -181,15 +209,15 @@ static inline XV xvp(const void *v) { XV x; x.p = (void *)v; return x; }
 /* ---- text ---- */
 typedef struct { char *s; size_t len, cap; } XB;
 static XB xs;   /* scratch builder: print lines and interpolated text */
-static void xb_need(XB *b, size_t n) {
+XUNUSED static void xb_need(XB *b, size_t n) {
   if (b->len + n + 1 > b->cap) { size_t c = b->cap ? b->cap : 256; while (c < b->len + n + 1) c *= 2;
     b->s = (char *)realloc(b->s, c); if (!b->s) { fputs("error: out of memory\n", stderr); exit(1); } b->cap = c; } }
 static inline void xb_put(XB *b, const char *s, size_t n) { xb_need(b, n); memcpy(b->s + b->len, s, n); b->len += n; }
 static inline void xb_puts(XB *b, const char *s) { xb_put(b, s, strlen(s)); }
-static void xb_int(XB *b, int64_t v) { char t[32]; int n = snprintf(t, sizeof t, "%" PRId64, v); xb_put(b, t, (size_t)n); }
-static void xb_bool(XB *b, int64_t v) { xb_puts(b, v ? "true" : "false"); }
+XUNUSED static void xb_int(XB *b, int64_t v) { char t[32]; int n = snprintf(t, sizeof t, "%" PRId64, v); xb_put(b, t, (size_t)n); }
+XUNUSED static void xb_bool(XB *b, int64_t v) { xb_puts(b, v ? "true" : "false"); }
 /* Python repr(float): shortest round-trip digits; fixed notation for 1e-4 <= |v| < 1e16, else d.ddde+XX. */
-static void xb_float(XB *b, double v) {
+XUNUSED static void xb_float(XB *b, double v) {
   if (isnan(v)) { xb_puts(b, "nan"); return; }
   if (isinf(v)) { xb_puts(b, v < 0 ? "-inf" : "inf"); return; }
   char buf[48]; int p;
@@ -214,8 +242,8 @@ static void xb_float(XB *b, double v) {
   xb_put(b, out, (size_t)o);
 }
 static inline void xb_str(XB *b, const char *s) { xb_puts(b, s); }
-static const char *xb_dup(XB *b) { char *s = (char *)xalloc(b->len + 1); memcpy(s, b->s, b->len); s[b->len] = 0; return s; }
-static const char *xstrcat2(const char *a, const char *b) {
+XUNUSED static const char *xb_dup(XB *b) { char *s = (char *)xalloc(b->len + 1); memcpy(s, b->s, b->len); s[b->len] = 0; return s; }
+XUNUSED static const char *xstrcat2(const char *a, const char *b) {
   size_t na = strlen(a), nb = strlen(b); char *s = (char *)xalloc(na + nb + 1);
   memcpy(s, a, na); memcpy(s + na, b, nb); s[na + nb] = 0; return s; }
 static inline void xprint_line(void) { xb_put(&xs, "\n", 1); fwrite(xs.s, 1, xs.len, stdout); xs.len = 0; }
@@ -243,6 +271,9 @@ class CGen:
         self.fn_local_ok: set[str] = set()   # names safe to return without copy (locals of current fn)
         self.cur_params: set[str] = set()
         self.region_loops = 0
+        self.scalar_fns: set[str] = set()
+        self.frozen: set[str] = set()
+        self.consts: list[str] = []
 
     # ---------- types ----------
     def ty(self, e: Expr) -> Ty:
@@ -563,12 +594,42 @@ class CGen:
                 order = [vals[f] for f in rec.field_order]
                 for f, v in zip(rec.field_order, order):
                     self.expect(v, rec.fields[f])
-                pre, cs = self.seq([(*self.ex(v), v) for v in order])
                 rn = _id("R_", name)
+                shared = self.shared_record(name, rn, order)
+                if shared is not None:
+                    return [], shared
+                # native-2b (D-059): list-literal fields live in the record's own block (one bump, not 1 + n)
+                parts: list[tuple[list[str], str, Expr]] = []
+                for v in order:
+                    if isinstance(v, ListLit):
+                        parts.extend((*self.ex(it), it) for it in v.items)
+                    else:
+                        parts.append((*self.ex(v), v))
+                pre, cs = self.seq(parts)
                 t = self.tmp()
-                pre.append(f"{rn} *{t} = ({rn} *)xalloc(sizeof({rn}));")
-                for fname, v, c in zip(rec.field_order, order, cs):
-                    pre.append(f"{t}->{_id('v_', fname)} = {self.copied(v, c)};")
+                size = f"sizeof({rn})" + "".join(f" + sizeof(XL) + {len(v.items)} * sizeof(XV)"
+                                                 for v in order if isinstance(v, ListLit))
+                if size == f"sizeof({rn})":
+                    pre.append(f"{rn} *{t} = ({rn} *)xalloc(sizeof({rn}));")
+                else:
+                    tm = self.tmp()
+                    pre.append(f"char *{tm} = (char *)xalloc({size});")
+                    pre.append(f"{rn} *{t} = ({rn} *)(void *){tm};")
+                    pre.append(f"{tm} += sizeof({rn});")
+                k = 0
+                for fname, v in zip(rec.field_order, order):
+                    if isinstance(v, ListLit):
+                        n = len(v.items)
+                        tl = self.tmp()
+                        pre.append(f"XL *{tl} = xl_in({tm}, {n}); {tm} += sizeof(XL) + {n} * sizeof(XV);")
+                        elem = self.ty(v).elem
+                        for i, it in enumerate(v.items):
+                            pre.append(f"{tl}->d[{i}] = {self.box(elem, self.copied(it, cs[k]))};")
+                            k += 1
+                        pre.append(f"{t}->{_id('v_', fname)} = {tl};")
+                    else:
+                        pre.append(f"{t}->{_id('v_', fname)} = {self.copied(v, cs[k])};")
+                        k += 1
                 return pre, t
             if name in self.fns:
                 fi = self.fns[name]
@@ -630,6 +691,9 @@ class CGen:
         pre, cs = self.seq([(*self.ex(a), a) for a in args])
         ds = [self.num(a, c, "Float") for a, c in zip(args, cs)]
         L = self.loc(e)
+        if fn == "sqrt" and len(ds) == 1:
+            t = self.tmp()
+            return pre + [f"double {t} = {ds[0]};"], f"xsqrt({t}, {L})"
         if fn in MATH_F1 and len(ds) == 1:
             t = self.tmp()
             return pre + [f"double {t} = {ds[0]};"], f"xm1({fn}({t}), {t}, {L})"
@@ -707,6 +771,56 @@ class CGen:
                 if t is not None and t.kind == "Any":
                     self.ck.expr_types[id(node)] = fixed[node.name]
 
+    def find_frozen_records(self) -> None:
+        """Record types no statement can change in place (native-2b, D-059). A value is changed in place only by an
+        assignment or a list append/pop whose target path goes through it (`n.kids = ..`, `n.kids.append(..)`,
+        `xs[0].x = ..`); every other use copies (D-033). Conservative: an untyped path freezes nothing."""
+        bad: set[str] = set()
+        for n in _walk(self.ck.program.stmts):
+            if isinstance(n, AssignStmt):
+                tgt = n.target
+            elif isinstance(n, CallExpr) and isinstance(n.callee, FieldExpr) and n.callee.field in LIST_MUTATORS:
+                tgt = n.callee.target
+            else:
+                continue
+            for m in _walk(tgt):
+                if not isinstance(m, Expr):
+                    continue
+                t = self.ck.expr_types.get(id(m))
+                if t is None:
+                    if isinstance(m, (FieldExpr, IndexExpr)):
+                        self.frozen = set()
+                        return
+                elif t.kind == "Record":
+                    bad.add(t.arg)
+        self.frozen = set(self.records) - bad
+
+    def shared_record(self, name: str, rn: str, order: list) -> str | None:
+        """A construction of a frozen record whose fields are all literals (scalars, plain text, `[]`) is one
+        static object shared by every evaluation: no allocation (B3's leaves). Values have no identity in Excession
+        (D-033), so sharing is invisible; copies made of it are ordinary arena copies."""
+        if name not in self.frozen:
+            return None
+        inits = []
+        for v in order:
+            if isinstance(v, IntLit) and INT64_MIN <= v.value <= INT64_MAX:
+                inits.append(c_int(v.value))
+            elif isinstance(v, FloatLit):
+                inits.append(c_float(v.value))
+            elif isinstance(v, BoolLit):
+                inits.append("true" if v.value else "false")
+            elif isinstance(v, StrLit) and all(isinstance(p, str) for p in v.parts):
+                inits.append(c_str("".join(v.parts)))  # type: ignore[arg-type]
+            elif isinstance(v, ListLit) and not v.items:
+                k = f"XK{len(self.consts)}"
+                self.consts.append(f"static XL {k} = {{0, 0, NULL}};")
+                inits.append(f"&{k}")
+            else:
+                return None
+        k = f"XK{len(self.consts)}"
+        self.consts.append(f"static {rn} {k} = {{ {', '.join(inits) or '0'} }};")
+        return f"(&{k})"
+
     def region_safe(self, body: list) -> bool:
         """True when no arena allocation made in one iteration of `body` can be reachable after it ends."""
         declared: set[str] = set()
@@ -730,6 +844,61 @@ class CGen:
                     if _root(n.callee.target) not in declared:
                         return False
         return True
+
+    def alloc_free(self, body: list) -> bool:
+        """True when one iteration of `body` cannot allocate arena memory, so a region mark would only cost time
+        (native-2, D-057; B2's inner loop, B4's swap loop). Conservative: anything not listed allocates."""
+        for n in _walk(body):
+            if isinstance(n, ListLit):
+                return False
+            if isinstance(n, StrLit) and not all(isinstance(p, str) for p in n.parts):
+                return False
+            if isinstance(n, LetStmt) and self.decl_type(n).kind not in SCALAR:
+                return False
+            if isinstance(n, (AssignStmt, BinaryOp)):
+                t = self.ck.expr_types.get(id(n.value if isinstance(n, AssignStmt) else n))
+                if t is None or t.kind not in SCALAR:
+                    return False
+            if isinstance(n, ForStmt) and not isinstance(n.iterable, RangeExpr):
+                return False
+            if isinstance(n, CallExpr):
+                c = n.callee
+                if isinstance(c, Ident):
+                    if c.name in self.fns:
+                        if c.name not in self.scalar_fns:
+                            return False
+                    elif c.name not in ("abs", "min", "max", "print"):
+                        return False
+                elif isinstance(c, FieldExpr):
+                    if not ((isinstance(c.target, Ident) and c.target.name == self.math_alias)
+                            or c.field in ("length", "is_empty")):
+                        return False
+                else:
+                    return False
+        return True
+
+    def find_scalar_fns(self) -> None:
+        """Functions with only scalar parameters/result whose bodies cannot allocate (greatest fixed point)."""
+        decls = {st.name: st for st in self.ck.program.stmts if isinstance(st, FnDecl)}
+        cand = set()
+        for name, st in decls.items():
+            fi = self.fns[name]
+            rt = fi.return_type
+            if all(t is not None and t.kind in SCALAR for t in fi.param_types) and (
+                    rt is None or rt.kind in SCALAR or rt.kind == "Void"):
+                cand.add(name)
+        self.scalar_fns = set(cand)
+        changed = True
+        while changed:
+            changed = False
+            for name in sorted(self.scalar_fns):
+                try:
+                    ok = self.alloc_free(decls[name].body)
+                except NotNative:
+                    ok = False
+                if not ok:
+                    self.scalar_fns.discard(name)
+                    changed = True
 
     def block(self, stmts: list, ind: str) -> list[str]:
         out: list[str] = []
@@ -842,7 +1011,7 @@ class CGen:
 
     def loop_body(self, body: list, ind: str, prelude: list[str] | None = None) -> list[str]:
         lines = (prelude or []) + self.block(body, ind)
-        if self.use_regions and self.region_safe(body) and any(
+        if self.use_regions and not self.alloc_free(body) and self.region_safe(body) and any(
                 isinstance(n, (ListLit, StrLit, CallExpr, LetStmt)) for n in _walk(body)):
             self.region_loops += 1
             m = self.tmp()
@@ -887,6 +1056,8 @@ class CGen:
                 self.math_alias = st.alias
         if self.math_alias:
             self.fix_any_types()
+        self.find_scalar_fns()
+        self.find_frozen_records()
         # records
         rec_lines: list[str] = []
         for name, rec in self.records.items():
@@ -927,6 +1098,7 @@ class CGen:
             RUNTIME_C,
             *rec_lines,
             *self.globals_decl,
+            *self.consts,
             *self.protos,
             *self.helpers,
             *fn_src,

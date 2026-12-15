@@ -17,8 +17,8 @@ by a team of AI models from four companies that debate every decision, with Mura
 > program to native machine code (through C, with the C compiler already on your system) and runs it; `exc build`
 > writes the executable. Features not compiled natively yet (money, units, Python modules other than `math`) still
 > run on the bootstrap compiler, shown by `--verbose`. Speed is only claimed where measured on the public
-> [SCORECARD](SCORECARD.md) §6b: on 2026-12-14 native Excession beat plain C (gcc -O2) on B3 and B4 and was slower
-> on B1 and B2.
+> [SCORECARD](SCORECARD.md) §6b: on 2026-12-15 native Excession beat plain C (gcc -O2) on B3 (0.24× the time of
+> malloc/free C, but 2.1× pool-allocator C) and narrowly on B4 (0.99×), and was about 2% slower on B1 and B2.
 
 ---
 
@@ -107,13 +107,19 @@ On Windows: `bin\exc.cmd examples\hello.exc` (or `python -m excession examples/h
 You need a C compiler for native code (gcc or clang; see [INSTALL.md](INSTALL.md#c-compiler)). Without one,
 `exc` says so and runs the program on the slower bootstrap path.
 
-**Optimize levels** (`-O` / `--optimize`), identical results at every level:
+**Optimize levels**: the gcc flags you already know, with gcc's meanings (D-058). Results are identical at every
+level except the opt-in `-Ofast`:
 
-| level | flag | what it does |
-|---|---|---|
-| debug | `-O debug` or `-O0` | fastest compile, debug info |
-| default | (none), `-O1`, `-O2` | optimized native code that runs on any machine of this kind |
-| max | `-O max` or `-O3` | every speed lever: tuned for this exact CPU, unrolled loops; the level measured vs C |
+| flag | what it does |
+|---|---|
+| `-O0` (or `-O debug`, which adds `-g`) | fastest compile |
+| `-O1`, `-O2` (default), `-O3`, `-Os` | gcc's optimize levels for the generated code |
+| `-O max` (or `--optimize max`) | every speed lever: `-O3 -march=native -funroll-loops`, this exact CPU; the level measured vs C |
+| `-Ofast` | opt-in fast-math: Float results may change in the last digits (exc prints a note) |
+| `-march=X`, `-mtune=X`, `-g`, `-Wall`, `-Werror` | passed to the C compiler as in gcc |
+| `-o FILE` | write the executable to FILE and do not run it (`exc hello.exc -o hello`) |
+| `-j N` | threads for parallel loops (accepted now; used from native-2c) |
+| `-v` | same as `--verbose` |
 
 `--verbose` tells you whether the program ran as native code.
 

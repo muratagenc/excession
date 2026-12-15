@@ -320,6 +320,18 @@ class SpeedGateTests(unittest.TestCase):
         self.assertEqual(gate(self._res(0.5, 0.49, 0.51), self._res(0.575, 0.57, 0.58, cpu="Y")), [])
         self.assertTrue(gate(self._res(0.5, 0.49, 0.51), self._res(0.65, 0.64, 0.66, cpu="Y")))
 
+    def test_gate_holes_closed_d059(self) -> None:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from speed_gate import gate
+
+        b4 = self._res(0.975, 0.964, 0.984)
+        # hole 1 (same machine): a win drifting to a CI that reaches 1 is a lost win (upper 1.02 must fail)
+        self.assertTrue(any("lost" in p for p in gate(b4, self._res(1.0, 0.99, 1.02))))
+        self.assertEqual(gate(b4, self._res(0.98, 0.97, 0.99)), [])
+        # hole 2 (other machine): a small win is protected too, but only a clear loss (CI low >= 1) fails there
+        self.assertTrue(any("lost" in p for p in gate(b4, self._res(1.02, 1.01, 1.03, cpu="Y"))))
+        self.assertEqual(gate(b4, self._res(1.0, 0.99, 1.02, cpu="Y")), [])
+
 
 if __name__ == "__main__":
     unittest.main()
