@@ -90,9 +90,9 @@ You need only Python 3.10 or newer — nothing to install with pip.
 
 ```bash
 git clone https://github.com/muratagenc/excession.git
-cd Excession
-bin/exc run examples/hello.exc
-bin/exc run examples/trading_rule.exc
+cd excession
+bin/exc examples/hello.exc
+bin/exc examples/trading_rule.exc
 bin/exc check examples/money.exc      # shows the error above
 bin/exc hw                            # what hardware your machine has
 bin/exc tune                          # suggestions for this machine; asks before any change
@@ -139,13 +139,14 @@ The full design is in **[SPEC.md](SPEC.md)**.
 
 | | Status |
 |---|---|
-| Compiler and runner (`exc run`, `exc check`, `exc explain`, JSON errors for tools) | shipped in 0.1 |
+| Compiler and runner (`exc FILE.exc`, `exc check`, `exc explain`, JSON errors for tools) | shipped in 0.1 |
 | Money, percentages, `shares`/`days` units, English-like trailing `if` | shipped in 0.1 |
 | Hardware check (`exc hw`: CPU, cores, SIMD, RAM, GPU, NPU/TPU) | shipped in 0.1 |
-| Install-time tune check (`exc tune`: opt-in Excession settings, never edits existing files, D-049) | built, in the next release |
+| Install-time tune check (`exc tune`: opt-in Excession settings, never edits existing files, D-049) | shipped in 0.1.1 |
 | Installers for Linux, macOS and Windows (x86_64 and ARM64) | shipped in 0.1 |
 | Native packages: apt, Homebrew, winget, Scoop, Chocolatey, Snap, Flatpak, Docker, Nix, PyPI | in progress |
-| First measured benchmarks; parallel loops on all CPU cores | planned (0.1.1) |
+| First measured benchmarks (SCORECARD §6) | shipped in 0.1.1 |
+| Parallel loops on all CPU cores (`par`, perf-2) | planned |
 | Effects, contracts, currencies, `match`, formatter, structured concurrency | planned (0.2) |
 | Native compiler through C, memory model, multithreading, SIMD | planned (0.3) |
 | Editor support, AI-agent tools, packages, online playground — public launch | planned (0.4) |

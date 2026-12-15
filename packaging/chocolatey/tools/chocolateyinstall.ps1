@@ -13,4 +13,4 @@ $packageArgs = @{
   checksumType64 = 'sha256'
 }
 Install-ChocolateyZipPackage @packageArgs
-Install-BinFile -Name 'excession' -Path (Join-Path $toolsDir "$folder/excession.exe")
+Install-BinFile -Name 'exc' -Path (Join-Path $toolsDir "$folder/exc.exe")

@@ -50,7 +50,7 @@ Or from a local git clone:
 
 ```sh
 git clone https://github.com/muratagenc/excession.git
-cd Excession
+cd excession
 ./install.sh
 ```
 
@@ -83,7 +83,7 @@ Or from a local git clone:
 
 ```powershell
 git clone https://github.com/muratagenc/excession.git
-cd Excession
+cd excession
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -111,7 +111,7 @@ pipx install .
 python3 -m pip install --user .
 
 # Or install a downloaded wheel from GitHub Releases
-pipx install bin/exc-0.1.0-py3-none-any.whl
+pipx install ./excession-0.1.1-py3-none-any.whl
 ```
 
 ---

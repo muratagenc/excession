@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-class excession < Formula
+class Excession < Formula
   desc "Statically checked language with exact money and friendly errors"
   homepage "https://github.com/muratagenc/excession"
   url "https://github.com/muratagenc/excession/archive/refs/tags/v@VERSION@.tar.gz"
@@ -10,18 +10,18 @@ class excession < Formula
 
   def install
     libexec.install "excession", "examples", "LICENSE", "NOTICE", "AUTHORS.md"
-    (bin/"excession").write <<~SH
+    (bin/"exc").write <<~SH
       #!/bin/sh
       PYTHONPATH="#{libexec}${PYTHONPATH:+:$PYTHONPATH}"
       export PYTHONPATH
       exec "#{Formula["python@3.12"].opt_bin}/python3.12" -m excession "$@"
     SH
-    (bin/"excession").chmod 0755
+    (bin/"exc").chmod 0755
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/excession --version")
-    system bin/"excession", "hw", "--no-save"
-    assert_match "Hello from excession", shell_output("#{bin}/exc run #{libexec}/examples/hello.exc")
+    assert_match version.to_s, shell_output("#{bin}/exc --version")
+    system bin/"exc", "hw", "--no-save"
+    assert_match "Hello from Excession", shell_output("#{bin}/exc #{libexec}/examples/hello.exc")
   end
 end

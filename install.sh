@@ -224,7 +224,7 @@ case ":${PATH:-}:" in
     *":${BIN_DIR}:"*)
         say ""
         say "Ready! Try:"
-        say "  exc run ${DATA_DIR}/examples/hello.exc"
+        say "  exc ${DATA_DIR}/examples/hello.exc"
         ;;
     *)
         say ""
@@ -234,6 +234,6 @@ case ":${PATH:-}:" in
         say "  fish:     fish_add_path ${BIN_DIR}"
         say ""
         say "Or run right now:"
-        say "  ${BIN_DIR}/exc run ${DATA_DIR}/examples/hello.exc"
+        say "  ${BIN_DIR}/exc ${DATA_DIR}/examples/hello.exc"
         ;;
 esac

@@ -153,7 +153,7 @@ def _install_common_docs(stage: Path, package: str, root: Path = ROOT) -> None:
             gz.write(raw.encode("utf-8"))
     completion_map = {
         "debian/exc.bash": "bash-completion/completions/excession",
-        "debian/exc.zsh": "zsh/vendor-completions/_excession",
+        "debian/exc.zsh": "zsh/vendor-completions/_exc",
         "debian/exc.fish": "fish/vendor_completions.d/exc.fish",
     }
     for source, destination in completion_map.items():
@@ -176,7 +176,7 @@ def _copy_python_payload(stage: Path, package: str, root: Path = ROOT) -> None:
     shutil.copytree(root / "examples", examples)
     bin_dir = stage / "usr" / "bin"
     bin_dir.mkdir(parents=True)
-    launcher = bin_dir / "excession"
+    launcher = bin_dir / "exc"
     launcher.write_text(
         "#!/bin/sh\n"
         "# Copyright 2026 Murat A. Genc. Apache-2.0.\n"
@@ -226,8 +226,8 @@ def build_deb(output_dir: Path, *, package: str = "python3-excession", architect
                 raise ValueError("native excession requires amd64/arm64 and a standalone binary")
             target = stage / "usr" / "bin"
             target.mkdir(parents=True)
-            shutil.copyfile(binary, target / "excession")
-            (target / "excession").chmod(0o755)
+            shutil.copyfile(binary, target / "exc")
+            (target / "exc").chmod(0o755)
             _install_common_docs(stage, package, root)
         else:
             raise ValueError("package must be excession or python3-excession")

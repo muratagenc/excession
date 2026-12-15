@@ -257,7 +257,7 @@ exit /b %errorlevel%
     }
     Write-Host ""
     Write-Host "Ready! Try:"
-    Write-Host "  exc run `"$InstallRoot\examples\hello.exc`""
+    Write-Host "  exc `"$InstallRoot\examples\hello.exc`""
 } finally {
     if ($tmpDir -and (Test-Path -LiteralPath $tmpDir)) {
         Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue

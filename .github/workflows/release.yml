@@ -66,28 +66,28 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $out = (& .\dist\excession.exe run examples\hello.exc).Trim()
+          $out = (& .\dist\exc.exe run examples\hello.exc).Trim()
           Write-Host $out
           if ($out -ne "Hello from Excession 0.1!") { throw "Unexpected output: $out" }
-          .\dist\excession.exe run examples\trading_rule.exc
-          .\dist\excession.exe explain E040 | Out-Null
-          $checkOut = & .\dist\excession.exe check --format=json examples\money.exc
+          .\dist\exc.exe run examples\trading_rule.exc
+          .\dist\exc.exe explain E040 | Out-Null
+          $checkOut = & .\dist\exc.exe check --format=json examples\money.exc
           $checkCode = $LASTEXITCODE   # read before any pipeline: Select-Object -First stops the exe and loses its exit code
           $jsonLine = $checkOut | Select-Object -First 1
           if ($checkCode -eq 0) { throw "Expected money.exc check to fail with E040" }
           $diag = $jsonLine | ConvertFrom-Json
           if ($diag.code -ne "E040") { throw "Expected E040, got $($diag.code)" }
-          $hw = (& .\dist\excession.exe hw --no-save --json) | ConvertFrom-Json
+          $hw = (& .\dist\exc.exe hw --no-save --json) | ConvertFrom-Json
           if ($hw.cpu.arch -ne "${{ matrix.expected_arch }}") { throw "Expected arch ${{ matrix.expected_arch }}, got $($hw.cpu.arch)" }
-          .\dist\excession.exe hw --no-save
+          .\dist\exc.exe hw --no-save
       - name: Package release archive (POSIX)
         if: runner.os != 'Windows'
         shell: bash
         run: |
           PKG_DIR="excession-${{ matrix.target }}"   # D-052: stable, unversioned download name
           mkdir -p "${PKG_DIR}" release-out
-          cp dist/excession "${PKG_DIR}/excession"
-          chmod 755 "${PKG_DIR}/excession"
+          cp dist/exc "${PKG_DIR}/exc"
+          chmod 755 "${PKG_DIR}/exc"
           cp LICENSE NOTICE AUTHORS.md "${PKG_DIR}/"
           cp -R examples "${PKG_DIR}/examples"
           tar -czf "release-out/${PKG_DIR}.tar.gz" "${PKG_DIR}"
@@ -99,7 +99,7 @@ jobs:
             linux-x86_64) DEB_ARCH=amd64 ;;
             linux-arm64) DEB_ARCH=arm64 ;;
           esac
-          python -m excession.packaging build-deb release-out --package exc --architecture "$DEB_ARCH" --binary dist/excession
+          python -m excession.packaging build-deb release-out --package excession --architecture "$DEB_ARCH" --binary dist/exc
           DEB="$(find release-out -name "excession_*_${DEB_ARCH}.deb" -print -quit)"
           python -m excession.packaging inspect-deb "$DEB" >/dev/null
           mv "$DEB" "release-out/excession-linux-${DEB_ARCH}.deb"
@@ -107,7 +107,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          sh packaging/macos/build-pkg.sh dist/excession "release-out/excession-macos-${{ matrix.expected_arch }}.pkg"
+          sh packaging/macos/build-pkg.sh dist/exc "release-out/excession-macos-${{ matrix.expected_arch }}.pkg"
           pkgutil --expand-full "release-out/excession-macos-${{ matrix.expected_arch }}.pkg" /tmp/excession-pkg-expanded >/dev/null
       - name: Package release archive (Windows)
         if: runner.os == 'Windows'
@@ -115,7 +115,7 @@ jobs:
         run: |
           $pkgDir = "excession-${{ matrix.target }}"   # D-052: stable, unversioned download name
           New-Item -ItemType Directory -Force -Path $pkgDir, release-out | Out-Null
-          Copy-Item dist\excession.exe "$pkgDir\excession.exe"
+          Copy-Item dist\exc.exe "$pkgDir\exc.exe"
           Copy-Item LICENSE, NOTICE, AUTHORS.md "$pkgDir\"
           Copy-Item -Recurse examples "$pkgDir\examples"
           Compress-Archive -Path $pkgDir -DestinationPath "release-out\$pkgDir.zip"
@@ -127,19 +127,19 @@ jobs:
           $ver = (python -c "import excession; print(excession.__version__)").Trim()
           New-Item -ItemType Directory -Force -Path msi-src | Out-Null
           (Get-Content packaging\windows\excession.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\excession.wxs -Encoding utf8
-          Copy-Item dist\excession.exe, LICENSE, NOTICE msi-src\
+          Copy-Item dist\exc.exe, LICENSE, NOTICE msi-src\
           wix build -arch x64 -b msi-src -o release-out\excession-windows-x64.msi msi-src\excession.wxs
           $msi = (Resolve-Path release-out\excession-windows-x64.msi).Path
           $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi-install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content msi-install.log -Tail 40; throw "msi install failed: $($p.ExitCode)" }
-          $exe = Join-Path $env:ProgramFiles "excession\excession.exe"
+          $exe = Join-Path $env:ProgramFiles "excession\exc.exe"
           $out = (& $exe run examples\hello.exc).Trim()
           if ($out -ne "Hello from Excession 0.1!") { throw "Installed excession printed: $out" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
           if ($machinePath -notlike "*\excession*") { throw "msi did not add excession to the machine PATH" }
           $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "msi uninstall failed: $($p.ExitCode)" }
-          if (Test-Path $exe) { throw "excession.exe still present after uninstall" }
+          if (Test-Path $exe) { throw "exc.exe still present after uninstall" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
           if ($machinePath -like "*\excession*") { throw "PATH entry left behind after uninstall" }
       - uses: actions/upload-artifact@v4
@@ -167,25 +167,25 @@ jobs:
       - name: Smoke-test standalone binary before upload (Windows ARM64)
         shell: pwsh
         run: |
-          $out = (& .\dist\excession.exe run examples\hello.exc).Trim()
+          $out = (& .\dist\exc.exe run examples\hello.exc).Trim()
           if ($out -ne "Hello from Excession 0.1!") { throw "Unexpected output: $out" }
-          .\dist\excession.exe run examples\trading_rule.exc
-          .\dist\excession.exe explain E040 | Out-Null
-          $checkOut = & .\dist\excession.exe check --format=json examples\money.exc
+          .\dist\exc.exe run examples\trading_rule.exc
+          .\dist\exc.exe explain E040 | Out-Null
+          $checkOut = & .\dist\exc.exe check --format=json examples\money.exc
           $checkCode = $LASTEXITCODE   # read before any pipeline: Select-Object -First stops the exe and loses its exit code
           $jsonLine = $checkOut | Select-Object -First 1
           if ($checkCode -eq 0) { throw "Expected money.exc check to fail with E040" }
           $diag = $jsonLine | ConvertFrom-Json
           if ($diag.code -ne "E040") { throw "Expected E040, got $($diag.code)" }
-          $hw = (& .\dist\excession.exe hw --no-save --json) | ConvertFrom-Json
+          $hw = (& .\dist\exc.exe hw --no-save --json) | ConvertFrom-Json
           if ($hw.cpu.arch -ne "arm64") { throw "Expected arch arm64, got $($hw.cpu.arch)" }
-          .\dist\excession.exe hw --no-save
+          .\dist\exc.exe hw --no-save
       - name: Package release archive (Windows ARM64)
         shell: pwsh
         run: |
           $pkgDir = "excession-windows-arm64"
           New-Item -ItemType Directory -Force -Path $pkgDir, release-out | Out-Null
-          Copy-Item dist\excession.exe "$pkgDir\excession.exe"
+          Copy-Item dist\exc.exe "$pkgDir\exc.exe"
           Copy-Item LICENSE, NOTICE, AUTHORS.md "$pkgDir\"
           Copy-Item -Recurse examples "$pkgDir\examples"
           Compress-Archive -Path $pkgDir -DestinationPath "release-out\$pkgDir.zip"
@@ -196,19 +196,19 @@ jobs:
           $ver = (python -c "import excession; print(excession.__version__)").Trim()
           New-Item -ItemType Directory -Force -Path msi-src | Out-Null
           (Get-Content packaging\windows\excession.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\excession.wxs -Encoding utf8
-          Copy-Item dist\excession.exe, LICENSE, NOTICE msi-src\
+          Copy-Item dist\exc.exe, LICENSE, NOTICE msi-src\
           wix build -arch arm64 -b msi-src -o release-out\excession-windows-arm64.msi msi-src\excession.wxs
           $msi = (Resolve-Path release-out\excession-windows-arm64.msi).Path
           $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi-install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content msi-install.log -Tail 40; throw "msi install failed: $($p.ExitCode)" }
-          $exe = Join-Path $env:ProgramFiles "excession\excession.exe"
+          $exe = Join-Path $env:ProgramFiles "excession\exc.exe"
           $out = (& $exe run examples\hello.exc).Trim()
           if ($out -ne "Hello from Excession 0.1!") { throw "Installed excession printed: $out" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
           if ($machinePath -notlike "*\excession*") { throw "msi did not add excession to the machine PATH" }
           $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "msi uninstall failed: $($p.ExitCode)" }
-          if (Test-Path $exe) { throw "excession.exe still present after uninstall" }
+          if (Test-Path $exe) { throw "exc.exe still present after uninstall" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
           if ($machinePath -like "*\excession*") { throw "PATH entry left behind after uninstall" }
       - uses: actions/upload-artifact@v4
@@ -263,7 +263,7 @@ jobs:
           rpmbuild -bb --nocheck /tmp/rpm-render/rpm/excession.spec
           RPM="$(ls ~/rpmbuild/RPMS/noarch/excession-$V-*.noarch.rpm)"
           rm -rf /tmp/rpm-root && mkdir /tmp/rpm-root && (cd /tmp/rpm-root && rpm2cpio "$RPM" | cpio -idm --quiet)
-          test -f /tmp/rpm-root/usr/share/zsh/site-functions/_excession
+          test -f /tmp/rpm-root/usr/share/zsh/site-functions/_exc
           PYTHONPATH=/tmp/rpm-root/usr/share/excession python -m excession run examples/hello.exc
           cp "$RPM" dist/excession-linux-noarch.rpm
       - uses: actions/upload-artifact@v4
