@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-"""perf-1 benchmark runner (D-050): gencai vs CPython reference, paired process runs, 95% bootstrap CI.
+"""perf-1 benchmark runner (D-050): excession vs CPython reference, paired process runs, 95% bootstrap CI.
 
-Usage: python3 tools/bench.py [--quick] [--runs N] [--only b2_spectral] [--no-save] [--gencai-root DIR] [--label L]
-`--gencai-root` runs the gencai package of another checkout (e.g. a `git worktree` of 0.1.0) for before/after rows.
+Usage: python3 tools/bench.py [--quick] [--runs N] [--only b2_spectral] [--no-save] [--excession-root DIR] [--label L]
+`--excession-root` runs the excession package of another checkout (e.g. a `git worktree` of 0.1.0) for before/after rows.
 Each run is a fresh process (Kalibera-Jones: process-level repetition), order alternates per pair.
 Raw data goes to bench/results/<date>-<host>.json with Python version and machine profile.
 """
@@ -22,8 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from gencai import __version__  # noqa: E402
-from gencai.benchstats import geomean, ratio_ci, summarize  # noqa: E402
+from excession import __version__  # noqa: E402
+from excession.benchstats import geomean, ratio_ci, summarize  # noqa: E402
 
 BENCH = ROOT / "bench"
 
@@ -46,41 +46,41 @@ def _commit(root: Path) -> str:
 
 
 def _dirty(root: Path) -> bool:
-    return bool(subprocess.run(["git", "status", "--porcelain", "--", "gencai"], capture_output=True, text=True,
+    return bool(subprocess.run(["git", "status", "--porcelain", "--", "excession"], capture_output=True, text=True,
                                cwd=root).stdout.strip())
 
 
 def run(names: list[str], runs: int, groot: Path = ROOT) -> dict:
     rows = []
     for name in names:
-        g_cmd = [sys.executable, "-m", "gencai", "run", str(BENCH / f"{name}.gai")]
+        g_cmd = [sys.executable, "-m", "excession", "run", str(BENCH / f"{name}.exc")]
         p_cmd = [sys.executable, str(BENCH / f"{name}.py")]
         _, g_out = _time(g_cmd, groot)  # warm-up pair (disk cache), discarded
         _, p_out = _time(p_cmd)
         if g_out != p_out:
-            raise SystemExit(f"{name}: gencai output {g_out!r} != CPython output {p_out!r}")
+            raise SystemExit(f"{name}: excession output {g_out!r} != CPython output {p_out!r}")
         g, p = [], []
         for i in range(runs):
             pair = [(g, g_cmd, groot), (p, p_cmd, ROOT)] if i % 2 == 0 else [(p, p_cmd, ROOT), (g, g_cmd, groot)]
             for sink, cmd, cwd in pair:
                 sink.append(_time(cmd, cwd)[0])
         r, lo, hi = ratio_ci(g, p)
-        rows.append({"bench": name, "gencai_s": g, "cpython_s": p, "ratio": r, "ratio_ci95": [lo, hi],
-                     "gencai": summarize(g), "cpython": summarize(p), "output": g_out.strip()})
+        rows.append({"bench": name, "excession_s": g, "cpython_s": p, "ratio": r, "ratio_ci95": [lo, hi],
+                     "excession": summarize(g), "cpython": summarize(p), "output": g_out.strip()})
     return {
-        "date": dt.datetime.now().isoformat(timespec="seconds"), "gencai_version": __version__,
-        "gencai_root": "this checkout" if groot == ROOT else f"other checkout ({groot.name})", "gencai_commit": _commit(groot),
+        "date": dt.datetime.now().isoformat(timespec="seconds"), "excession_version": __version__,
+        "excession_root": "this checkout" if groot == ROOT else f"other checkout ({groot.name})", "excession_commit": _commit(groot),
         "python": sys.version, "machine": platform.platform(), "cpu": platform.processor() or platform.machine(),
         "runs": runs, "rows": rows,
         "geomean_ratio": geomean(b) if (b := [r["ratio"] for r in rows if r["bench"].startswith("b")]) else None,
-        "cache": ENV.get("GENCAI_CACHE", "on"),
-        "note": "wall time per fresh process, includes gencai compile unless cache=warm; ratio = gencai / CPython;"
+        "cache": ENV.get("EXCESSION_CACHE", "on"),
+        "note": "wall time per fresh process, includes excession compile unless cache=warm; ratio = excession / CPython;"
                 " geomean over B-tasks (b*) only",
     }
 
 
 def gen_l3(lines: int) -> str:
-    """Deterministic gencai program of about `lines` lines (functions, records, loops, ifs) for L3."""
+    """Deterministic excession program of about `lines` lines (functions, records, loops, ifs) for L3."""
     out = ["# L3 generated program", "record Pt", "    x: Int", "    y: Float"]
     k = 0
     while len(out) < lines - 2:
@@ -94,13 +94,13 @@ def gen_l3(lines: int) -> str:
 
 
 def run_l3(sizes: list[int], runs: int, groot: Path = ROOT) -> list[dict]:
-    """L3 cold compile latency: `gencai check` in a fresh process, cache off (check never uses the cache)."""
+    """L3 cold compile latency: `exc check` in a fresh process, cache off (check never uses the cache)."""
     rows = []
     with tempfile.TemporaryDirectory() as td:
         for size in sizes:
-            f = Path(td) / f"l3_{size}.gai"
+            f = Path(td) / f"l3_{size}.exc"
             f.write_text(gen_l3(size))
-            cmd = [sys.executable, "-m", "gencai", "check", str(f)]
+            cmd = [sys.executable, "-m", "excession", "check", str(f)]
             _time(cmd, groot)  # warm-up (disk cache), discarded
             ts = [_time(cmd, groot)[0] for _ in range(runs)]
             rows.append({"bench": f"l3_check_{size}_lines", "lines": len(f.read_text().splitlines()),
@@ -114,23 +114,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", type=int, default=10)
     ap.add_argument("--only", action="append")
     ap.add_argument("--no-save", action="store_true")
-    ap.add_argument("--gencai-root", type=Path, default=ROOT, help="checkout whose gencai package is timed")
+    ap.add_argument("--excession-root", type=Path, default=ROOT, help="checkout whose excession package is timed")
     ap.add_argument("--label", default="", help="suffix for the results file name")
     ap.add_argument("--cache", choices=("off", "warm"), default="off",
                     help="off: every run compiles (default, comparable with 0.1.0); warm: compile cache reused")
-    ap.add_argument("--l3", action="store_true", help="also time cold `gencai check` of 1 000 / 5 000 lines")
+    ap.add_argument("--l3", action="store_true", help="also time cold `exc check` of 1 000 / 5 000 lines")
     a = ap.parse_args(argv)
-    ENV["GENCAI_CACHE"] = "off" if a.cache == "off" else "on"
-    names = a.only or sorted(p.stem for p in BENCH.glob("*.gai"))
-    res = run(names, 3 if a.quick else a.runs, a.gencai_root.resolve())
+    ENV["EXCESSION_CACHE"] = "off" if a.cache == "off" else "on"
+    names = a.only or sorted(p.stem for p in BENCH.glob("*.exc"))
+    res = run(names, 3 if a.quick else a.runs, a.excession_root.resolve())
     if a.l3:
-        res["l3"] = run_l3([1000, 5000], 3 if a.quick else a.runs, a.gencai_root.resolve())
+        res["l3"] = run_l3([1000, 5000], 3 if a.quick else a.runs, a.excession_root.resolve())
         for row in res["l3"]:
             sm = row["summary"]
             print(f"{row['bench']:<22} {sm['mean']:.3f}s  95% CI [{sm['ci_lo']:.3f}, {sm['ci_hi']:.3f}]  n={sm['n']}")
     for row in res["rows"]:
         lo, hi = row["ratio_ci95"]
-        print(f"{row['bench']:<14} gencai {row['gencai']['median']:.3f}s  cpython {row['cpython']['median']:.3f}s"
+        print(f"{row['bench']:<14} excession {row['excession']['median']:.3f}s  cpython {row['cpython']['median']:.3f}s"
               f"  ratio {row['ratio']:.2f}x  95% CI [{lo:.2f}, {hi:.2f}]  n={res['runs']}")
     if res["geomean_ratio"] is not None:
         print(f"geomean ratio (B-tasks) {res['geomean_ratio']:.2f}x")

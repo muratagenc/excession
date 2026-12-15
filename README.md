@@ -1,16 +1,15 @@
-# gencai
+# Excession
 
-[![tests](https://github.com/muratagenc/gencai/actions/workflows/tests.yml/badge.svg)](https://github.com/muratagenc/gencai/actions/workflows/tests.yml)
+[![tests](https://github.com/muratagenc/excession/actions/workflows/tests.yml/badge.svg)](https://github.com/muratagenc/excession/actions/workflows/tests.yml)
 ![version](https://img.shields.io/badge/version-0.1-blue)
 ![python](https://img.shields.io/badge/runs%20on-Python%203.10%2B-informational)
 ![license](https://img.shields.io/badge/license-Apache--2.0-green)
 
 Created by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)) — creator, owner and lead designer.
 
-*gencai was formerly called Excession (renamed 2026-12-07, D-048). The old `exc` command and `.exc` files still work
-for one minor release; see [RENAME.md](RENAME.md).*
+*Excession was briefly called "gencai" (Dec 7-14, 2026); the name is Excession again (rename-4). See [RENAME.md](RENAME.md).*
 
-**gencai is a new programming language that reads like Python, catches mistakes before your program runs, and
+**Excession is a new programming language that reads like Python, catches mistakes before your program runs, and
 treats money, percentages and units as real values instead of plain numbers.** It is designed and built in the open
 by a team of AI models from four companies that debate every decision, with Murat making the final call.
 
@@ -28,18 +27,18 @@ SmartScreen/Gatekeeper prompt; see [INSTALL.md](INSTALL.md#4-standalone-binaries
 
 | System | Download |
 |---|---|
-| **Windows** x64 | [gencai-windows-x64.msi](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-x64.zip) |
-| **Windows** ARM64 | [gencai-windows-arm64.msi](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-arm64.msi) · [.zip](https://github.com/muratagenc/gencai/releases/latest/download/gencai-windows-arm64.zip) *(if absent: pip below)* |
-| **macOS** Apple Silicon | [gencai-macos-arm64.pkg](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-arm64.tar.gz) |
-| **macOS** Intel | [gencai-macos-x86_64.pkg](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-macos-x86_64.tar.gz) |
-| **Linux** x86_64 | [gencai-linux-amd64.deb](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-amd64.deb) · [gencai-linux-noarch.rpm](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-x86_64.tar.gz) |
-| **Linux** ARM64 | [gencai-linux-arm64.deb](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-arm64.deb) · [gencai-linux-noarch.rpm](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/gencai/releases/latest/download/gencai-linux-arm64.tar.gz) |
-| **pip** (any OS, Python 3.10+) | `pip install gencai` *(after the first release, 0.1.1)* |
-| **snap** (Linux) | `sudo snap install gencai` *(after the first release, 0.1.1)* |
+| **Windows** x64 | [excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.zip) |
+| **Windows** ARM64 | [excession-windows-arm64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-arm64.msi) · [.zip](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-arm64.zip) *(if absent: pip below)* |
+| **macOS** Apple Silicon | [excession-macos-arm64.pkg](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.tar.gz) |
+| **macOS** Intel | [excession-macos-x86_64.pkg](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.tar.gz) |
+| **Linux** x86_64 | [excession-linux-amd64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-amd64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-x86_64.tar.gz) |
+| **Linux** ARM64 | [excession-linux-arm64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.tar.gz) |
+| **pip** (any OS, Python 3.10+) | `pip install excession` *(after the first release, 0.1.1)* |
+| **snap** (Linux) | `sudo snap install excession` *(after the first release, 0.1.1)* |
 
 ## A first look
 
-```gencai
+```excession
 # A trading rule: exact money, percentages, units, and an English-like `if`
 fn buy(qty: Qty[shares], symbol: Str, price: Money[USD])
     let fee = 1% of (price * 3)
@@ -61,26 +60,26 @@ Money is exact decimal (`$0.10 + $0.20` is exactly `$0.30`, never `0.30000000000
 
 ## Mistakes are caught before running — and explained
 
-```gencai
+```excession
 let cash = $500.00
 let position = 3 shares
 print cash + position
 ```
 
 ```text
-error E040: Cannot combine dollars and shares with `+`.  (examples/money.gai:4:7)
+error E040: Cannot combine dollars and shares with `+`.  (examples/money.exc:4:7)
   4 | print cash + position
             ^^^^^^^^^^^^^^^
   Convert or multiply to matching units (such as dollars + dollars) before adding.
   fix:  cash + price * 3
-  help: run `gencai explain E040` for details
+  help: run `exc explain E040` for details
 ```
 
 Every error has a code, points at the exact spot, says what went wrong in plain words, and suggests a fix.
 Typos get a "did you mean":
 
 ```text
-error E010: Unknown name `mesage`. Did you mean `message`?  (examples/typo.gai:3:7)
+error E010: Unknown name `mesage`. Did you mean `message`?  (examples/typo.exc:3:7)
 ```
 
 ---
@@ -90,25 +89,25 @@ error E010: Unknown name `mesage`. Did you mean `message`?  (examples/typo.gai:3
 You need only Python 3.10 or newer — nothing to install with pip.
 
 ```bash
-git clone https://github.com/muratagenc/gencai.git
-cd gencai
-bin/gencai run examples/hello.gai
-bin/gencai run examples/trading_rule.gai
-bin/gencai check examples/money.gai      # shows the error above
-bin/gencai hw                            # what hardware your machine has
-bin/gencai tune                          # suggestions for this machine; asks before any change
+git clone https://github.com/muratagenc/excession.git
+cd Excession
+bin/exc run examples/hello.exc
+bin/exc run examples/trading_rule.exc
+bin/exc check examples/money.exc      # shows the error above
+bin/exc hw                            # what hardware your machine has
+bin/exc tune                          # suggestions for this machine; asks before any change
 ```
 
-On Windows: `bin\gencai.cmd run examples\hello.gai` (or `python -m gencai run examples/hello.gai`).
+On Windows: `bin\exc.cmd run examples\hello.exc` (or `python -m exc run examples/hello.exc`).
 
 ## Install
 
 ```sh
 # Linux and macOS (no sudo)
-curl -fsSL https://raw.githubusercontent.com/muratagenc/gencai/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/muratagenc/excession/main/install.sh | sh
 
 # Windows PowerShell (x64 and ARM64, no admin rights)
-irm https://raw.githubusercontent.com/muratagenc/gencai/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/muratagenc/excession/main/install.ps1 | iex
 ```
 
 Per-OS and per-CPU instructions, checksums, and uninstalling: **[INSTALL.md](INSTALL.md)**.
@@ -140,10 +139,10 @@ The full design is in **[SPEC.md](SPEC.md)**.
 
 | | Status |
 |---|---|
-| Compiler and runner (`gencai run`, `gencai check`, `gencai explain`, JSON errors for tools) | shipped in 0.1 |
+| Compiler and runner (`exc run`, `exc check`, `exc explain`, JSON errors for tools) | shipped in 0.1 |
 | Money, percentages, `shares`/`days` units, English-like trailing `if` | shipped in 0.1 |
-| Hardware check (`gencai hw`: CPU, cores, SIMD, RAM, GPU, NPU/TPU) | shipped in 0.1 |
-| Install-time tune check (`gencai tune`: opt-in gencai settings, never edits existing files, D-049) | built, in the next release |
+| Hardware check (`exc hw`: CPU, cores, SIMD, RAM, GPU, NPU/TPU) | shipped in 0.1 |
+| Install-time tune check (`exc tune`: opt-in Excession settings, never edits existing files, D-049) | built, in the next release |
 | Installers for Linux, macOS and Windows (x86_64 and ARM64) | shipped in 0.1 |
 | Native packages: apt, Homebrew, winget, Scoop, Chocolatey, Snap, Flatpak, Docker, Nix, PyPI | in progress |
 | First measured benchmarks; parallel loops on all CPU cores | planned (0.1.1) |

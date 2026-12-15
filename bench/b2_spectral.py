@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-# B2 spectral-norm CPython reference: same algorithm, same loop shape as b2_spectral.gai.
+# B2 spectral-norm CPython reference: same algorithm, same loop shape as b2_spectral.exc.
 def eval_a(fi, fj):
     s = fi + fj
     return 1.0 / (s * (s + 1.0) / 2.0 + fi + 1.0)

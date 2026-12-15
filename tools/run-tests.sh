@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-# Run the full gencai test suite (gov-1 ruling E, D-053). Prints the test count; exits non-zero on any
+# Run the full exc test suite (gov-1 ruling E, D-053). Prints the test count; exits non-zero on any
 # failure or error, or when no tests ran. Run from the project root (or any folder holding tests/).
 set -uo pipefail
-log="$(mktemp "${TMPDIR:-/tmp}/gencai-tests.XXXXXX")"
+log="$(mktemp "${TMPDIR:-/tmp}/excession-tests.XXXXXX")"
 trap 'rm -f "$log"' EXIT
 rc=0
 python3 -m unittest discover -s tests -t . >"$log" 2>&1 || rc=$?

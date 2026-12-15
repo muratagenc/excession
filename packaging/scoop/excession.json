@@ -1,0 +1,35 @@
+{
+  "version": "@VERSION@",
+  "description": "Statically checked language with exact money and friendly errors",
+  "homepage": "https://github.com/muratagenc/excession",
+  "license": "Apache-2.0",
+  "notes": "Copyright 2026 Murat A. Genc. Run 'excession --version' and 'exc hw' after installation.",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/muratagenc/excession/releases/download/v@VERSION@/excession-windows-x64.zip",
+      "hash": "@WINDOWS_X64_SHA256@",
+      "extract_dir": "excession-windows-x64"
+    },
+    "arm64": {
+      "url": "https://github.com/muratagenc/excession/releases/download/v@VERSION@/excession-windows-arm64.zip",
+      "hash": "@WINDOWS_ARM64_SHA256@",
+      "extract_dir": "excession-windows-arm64"
+    }
+  },
+  "bin": "excession.exe",
+  "checkver": {
+    "github": "https://github.com/muratagenc/excession"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/muratagenc/excession/releases/download/v$version/excession-windows-x64.zip",
+        "extract_dir": "excession-windows-x64"
+      },
+      "arm64": {
+        "url": "https://github.com/muratagenc/excession/releases/download/v$version/excession-windows-arm64.zip",
+        "extract_dir": "excession-windows-arm64"
+      }
+    }
+  }
+}

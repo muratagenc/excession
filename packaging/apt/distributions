@@ -1,9 +1,9 @@
-# apt-ftparchive configuration for the gencai APT repository (D-046).
-Origin: gencai
-Label: gencai
+# apt-ftparchive configuration for the excession APT repository (D-046).
+Origin: excession
+Label: excession
 Suite: stable
 Codename: stable
 Architectures: amd64 arm64 all
 Components: main
-Description: gencai packages by Murat A. Genc
+Description: excession packages by Murat A. Genc
 SignWith: no

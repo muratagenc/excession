@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-# B3 binary-trees CPython reference: same algorithm as b3_binary_trees.gai (node = object with a kids list).
+# B3 binary-trees CPython reference: same algorithm as b3_binary_trees.exc (node = object with a kids list).
 
 
 class Node:

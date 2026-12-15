@@ -3,7 +3,7 @@
 """Strict YAML check (D-017, D-052).
 
 Local stdlib-only runs may lack PyYAML; then the check is skipped and says so. CI passes `--require`
-(or sets GENCAI_REQUIRE_YAML=1): a missing PyYAML, a parse error or zero files found is then a failure,
+(or sets EXCESSION_REQUIRE_YAML=1): a missing PyYAML, a parse error or zero files found is then a failure,
 so "validated" can never mean "nothing was checked".
 """
 from pathlib import Path
@@ -11,10 +11,10 @@ import os
 import sys
 
 args = [a for a in sys.argv[1:] if a != "--require"]
-require = "--require" in sys.argv[1:] or os.environ.get("GENCAI_REQUIRE_YAML") == "1"
+require = "--require" in sys.argv[1:] or os.environ.get("EXCESSION_REQUIRE_YAML") == "1"
 
 try:
-    import yaml  # CI installs PyYAML explicitly; never a gencai runtime dependency.
+    import yaml  # CI installs PyYAML explicitly; never a excession runtime dependency.
 except ImportError:
     if require:
         raise SystemExit("PyYAML unavailable but --require given: pip install pyyaml")

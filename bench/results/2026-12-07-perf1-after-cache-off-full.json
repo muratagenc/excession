@@ -1,8 +1,8 @@
 {
  "date": "2026-12-07T06:26:15",
- "gencai_version": "0.1.0",
- "gencai_root": "this checkout",
- "gencai_commit": "7d6397a+dirty",
+ "excession_version": "0.1.0",
+ "excession_root": "this checkout",
+ "excession_commit": "7d6397a+dirty",
  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
  "machine": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
  "cpu": "x86_64",
@@ -10,7 +10,7 @@
  "rows": [
   {
    "bench": "b1_nbody",
-   "gencai_s": [
+   "excession_s": [
     0.6615191620003316,
     0.6367870780013618,
     0.6301710259995161,
@@ -39,7 +39,7 @@
     2.8297040309421586,
     2.9585478925554014
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 0.6443655507004223,
     "median": 0.6404676055008167,
@@ -57,7 +57,7 @@
   },
   {
    "bench": "b2_spectral",
-   "gencai_s": [
+   "excession_s": [
     0.16831316699972376,
     0.17590781600119954,
     0.17340305499965325,
@@ -86,7 +86,7 @@
     2.795588382726782,
     2.8766463030271865
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 0.17277361110009223,
     "median": 0.1721429495000848,
@@ -104,7 +104,7 @@
   },
   {
    "bench": "b3_binary_trees",
-   "gencai_s": [
+   "excession_s": [
     0.608573884001089,
     0.61957041200003,
     0.6161627790006605,
@@ -133,7 +133,7 @@
     2.8653245410695822,
     2.967934292782549
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 0.6120220383003471,
     "median": 0.6111074450009255,
@@ -151,7 +151,7 @@
   },
   {
    "bench": "b4_fannkuch",
-   "gencai_s": [
+   "excession_s": [
     3.1773906519993034,
     3.262891741000203,
     3.2682373139996344,
@@ -180,7 +180,7 @@
     2.9721198298965628,
     3.147840205387427
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 3.2817988234997757,
     "median": 3.2655645274999188,
@@ -198,7 +198,7 @@
   },
   {
    "bench": "l2_interop",
-   "gencai_s": [
+   "excession_s": [
     0.13379096000062418,
     0.13838544600002933,
     0.1385021649984992,
@@ -227,7 +227,7 @@
     3.3630947276484893,
     3.4736710226945307
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 0.13761298600002192,
     "median": 0.13835692199972982,
@@ -246,7 +246,7 @@
  ],
  "geomean_ratio": 2.92330765312568,
  "cache": "off",
- "note": "wall time per fresh process, includes gencai compile unless cache=warm; ratio = gencai / CPython; geomean over B-tasks (b*) only",
+ "note": "wall time per fresh process, includes excession compile unless cache=warm; ratio = excession / CPython; geomean over B-tasks (b*) only",
  "l3": [
   {
    "bench": "l3_check_1000_lines",

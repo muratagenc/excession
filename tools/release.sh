@@ -13,7 +13,7 @@ done
 [ -n "$VERSION" ] || { printf 'Usage: %s [--dry-run] X.Y.Z\n' "$0" >&2; exit 2; }
 if [ "$DRY" -eq 1 ]; then
     printf 'DRY RUN %s: no files, commands, tests, commits, tags, network calls or credentials.\n' "$VERSION"
-    printf 'Would validate X.Y.Z and a clean tree, update gencai/__init__.py (one version source), run all tests,\n'
+    printf 'Would validate X.Y.Z and a clean tree, update excession/__init__.py (one version source), run all tests,\n'
     printf 'show the version diff, commit, create annotated tag v%s, push the branch, then push only that tag.\n' "$VERSION"
     printf 'Any failure before the final push leaves no pushed tag. Push CI never publishes.\n'
     exit 0
@@ -31,14 +31,14 @@ git diff --quiet && git diff --cached --quiet || { printf 'Working tree is not c
 if git rev-parse "refs/tags/v$VERSION" >/dev/null 2>&1; then
     printf 'Tag v%s already exists.\n' "$VERSION" >&2; exit 1
 fi
-python3 -m gencai.packaging bump-version "$VERSION"
+python3 -m excession.packaging bump-version "$VERSION"
 printf '%s\n' 'Version-source diff to be committed:'
-git diff -- gencai/__init__.py pyproject.toml
+git diff -- excession/__init__.py pyproject.toml
 python3 -m unittest discover -s tests -t .
-git add gencai/__init__.py pyproject.toml
+git add excession/__init__.py pyproject.toml
 # The version may already be X.Y.Z (first release): then there is nothing to commit, tag HEAD as it is.
-git diff --cached --quiet || git commit -m "Release gencai $VERSION"
-git tag -a "v$VERSION" -m "gencai $VERSION"
+git diff --cached --quiet || git commit -m "Release excession $VERSION"
+git tag -a "v$VERSION" -m "excession $VERSION"
 # If this push fails no tag has been sent. If the tag push fails, rerun only the final command after review.
 git push origin HEAD
 git push origin "refs/tags/v$VERSION"

@@ -68,11 +68,11 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl \
-            -p "gencai-$V-py3-none-any.whl" -p "gencai-$V.tar.gz" -p SHA256SUMS.txt
+            -p "excession-$V-py3-none-any.whl" -p "excession-$V.tar.gz" -p SHA256SUMS.txt
           (cd dl && sha256sum -c --ignore-missing SHA256SUMS.txt | tee ../check.txt)
           test "$(grep -c ': OK$' check.txt)" -eq 2 || { echo "expected exactly 2 verified files" >&2; exit 1; }
           # dist/ holds ONLY the two Python files: pypi-publish uploads everything in packages-dir.
-          mv "dl/gencai-$V-py3-none-any.whl" "dl/gencai-$V.tar.gz" dist/
+          mv "dl/excession-$V-py3-none-any.whl" "dl/excession-$V.tar.gz" dist/
           ls -l dist
       - uses: actions/upload-artifact@v4
         with:
@@ -86,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "::notice title=PyPI skipped::Repository variable PYPI_PUBLISH is not 'true'. One-time step: add the trusted publisher on pypi.org (project gencai, owner muratagenc, repo gencai, workflow publish.yml, environment pypi), then run tools/setup-publishing.sh or: gh variable set PYPI_PUBLISH --body true"
+          echo "::notice title=PyPI skipped::Repository variable PYPI_PUBLISH is not 'true'. One-time step: add the trusted publisher on pypi.org (project excession, owner muratagenc, repo excession, workflow publish.yml, environment pypi), then run tools/setup-publishing.sh or: gh variable set PYPI_PUBLISH --body true"
 
   pypi:
     name: Publish to ${{ needs.resolve.outputs.index }} (trusted publishing)
@@ -137,7 +137,7 @@ jobs:
           V: ${{ needs.resolve.outputs.version }}
         run: |
           set -euo pipefail
-          test "$(python3 -c 'import gencai; print(gencai.__version__)')" = "$V" || { echo "tag $V != gencai.__version__" >&2; exit 1; }
+          test "$(python3 -c 'import excession; print(excession.__version__)')" = "$V" || { echo "tag $V != excession.__version__" >&2; exit 1; }
           mkdir -p snap
           sed "s/@VERSION@/$V/g" packaging/snap/snapcraft.yaml > snap/snapcraft.yaml
           ! grep -n '@VERSION@' snap/snapcraft.yaml
@@ -149,22 +149,22 @@ jobs:
         run: |
           set -euo pipefail
           sudo snap install --dangerous "$SNAP_FILE"
-          out="$(gencai run examples/hello.gai)"
-          test "$out" = "Hello from gencai 0.1!"
-          gencai run examples/interop.gai
-          if gencai check --format=json examples/money.gai > /tmp/snap-check.json; then
-            echo "Expected money.gai to fail with E040" >&2; exit 1
+          out="$(exc run examples/hello.exc)"
+          test "$out" = "Hello from Excession 0.1!"
+          exc run examples/interop.exc
+          if exc check --format=json examples/money.exc > /tmp/snap-check.json; then
+            echo "Expected money.exc to fail with E040" >&2; exit 1
           fi
           python3 -c 'import json; d = json.loads(open("/tmp/snap-check.json").readline()); assert d["code"] == "E040", d'
-          gencai hw --no-save   # must degrade, not crash, without hardware-observe/system-observe
+          exc hw --no-save   # must degrade, not crash, without hardware-observe/system-observe
           # D-052 dispute 3: saving must work under strict confinement with no code change, because snapd
-          # sets HOME=$SNAP_USER_DATA. hw.json and the compile cache must land inside ~/snap/gencai/.
-          gencai hw > /tmp/snap-hw.txt 2>&1 || { cat /tmp/snap-hw.txt; echo "::error::gencai hw (with save) failed in the strict snap; D-052 switch rule: add the SNAP_USER_DATA fallback" >&2; exit 1; }
-          gencai run examples/hello.gai > /dev/null   # second run: compile cache read/write
-          saved="$(find "$HOME/snap/gencai" -path '*/gencai/hw.json' -print -quit 2>/dev/null || true)"
+          # sets HOME=$SNAP_USER_DATA. hw.json and the compile cache must land inside ~/snap/excession/.
+          exc hw > /tmp/snap-hw.txt 2>&1 || { cat /tmp/snap-hw.txt; echo "::error::exc hw (with save) failed in the strict snap; D-052 switch rule: add the SNAP_USER_DATA fallback" >&2; exit 1; }
+          exc run examples/hello.exc > /dev/null   # second run: compile cache read/write
+          saved="$(find "$HOME/snap/excession" -path '*/excession/hw.json' -print -quit 2>/dev/null || true)"
           if [ -z "$saved" ]; then
             cat /tmp/snap-hw.txt
-            echo "::error::hw.json not found under \$HOME/snap/gencai after gencai hw; D-052 switch rule: add the SNAP_USER_DATA fallback" >&2; exit 1
+            echo "::error::hw.json not found under \$HOME/snap/excession after exc hw; D-052 switch rule: add the SNAP_USER_DATA fallback" >&2; exit 1
           fi
           echo "::notice title=Snap config dir::hw.json saved at $saved"
           python3 -c 'import json,sys; d = json.load(open(sys.argv[1])); assert d.get("schema_version") == 1, d' "$saved"
@@ -177,13 +177,13 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
-            echo "::notice title=Snap skipped::Secret SNAPCRAFT_STORE_CREDENTIALS is not set. One-time step: snapcraft register gencai; snapcraft export-login creds.txt; gh secret set SNAPCRAFT_STORE_CREDENTIALS < creds.txt"
+            echo "::notice title=Snap skipped::Secret SNAPCRAFT_STORE_CREDENTIALS is not set. One-time step: snapcraft register excession; snapcraft export-login creds.txt; gh secret set SNAPCRAFT_STORE_CREDENTIALS < creds.txt"
             echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           sudo snap install snapcraft --classic
           # Re-run safety: an already-uploaded version/arch is skipped, not re-uploaded.
-          if snapcraft list-revisions gencai 2>/dev/null | awk -v v="$V" -v a="$ARCH" '$4 == v && $3 ~ a {found=1} END {exit !found}'; then
-            echo "::notice title=Snap already uploaded::gencai $V ($ARCH) is already in the store; skipping upload."
+          if snapcraft list-revisions excession 2>/dev/null | awk -v v="$V" -v a="$ARCH" '$4 == v && $3 ~ a {found=1} END {exit !found}'; then
+            echo "::notice title=Snap already uploaded::excession $V ($ARCH) is already in the store; skipping upload."
             echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "publish=true" >> "$GITHUB_OUTPUT"

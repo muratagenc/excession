@@ -1,8 +1,8 @@
 {
  "date": "2026-12-07T06:28:07",
- "gencai_version": "0.1.1",
- "gencai_root": "other checkout (base)",
- "gencai_commit": "7a32d35",
+ "excession_version": "0.1.1",
+ "excession_root": "other checkout (base)",
+ "excession_commit": "7a32d35",
  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
  "machine": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
  "cpu": "x86_64",
@@ -10,7 +10,7 @@
  "rows": [
   {
    "bench": "l2_interop",
-   "gencai_s": [
+   "excession_s": [
     0.2758805060002487,
     0.2752699449993088,
     0.2791754329991818,
@@ -39,7 +39,7 @@
     6.921265373266928,
     7.12854115641146
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 0.2780125290995784,
     "median": 0.27678376350013423,
@@ -58,7 +58,7 @@
  ],
  "geomean_ratio": null,
  "cache": "off",
- "note": "wall time per fresh process, includes gencai compile unless cache=warm; ratio = gencai / CPython; geomean over B-tasks (b*) only",
+ "note": "wall time per fresh process, includes excession compile unless cache=warm; ratio = excession / CPython; geomean over B-tasks (b*) only",
  "l3": [
   {
    "bench": "l3_check_1000_lines",

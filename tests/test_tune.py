@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-"""Tests for `gencai tune` and gencai settings (D-049, brief hw-tune-1)."""
+"""Tests for `exc tune` and excession settings (D-049, brief hw-tune-1)."""
 from __future__ import annotations
 
 import hashlib
@@ -13,9 +13,9 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from gencai.hwprofile import ProbeEnv
-from gencai.settings import load_settings, tune_files
-from gencai.tune import TuneEnv, build_suggestions, gather_facts, run_tune
+from excession.hwprofile import ProbeEnv
+from excession.settings import load_settings, tune_files
+from excession.tune import TuneEnv, build_suggestions, gather_facts, run_tune
 
 ROOT = Path(__file__).resolve().parent.parent
 GIB = 1024 ** 3
@@ -28,7 +28,7 @@ def _args(**kw):
 
 
 def _probe(cfg: Path, system="linux", machine="x86_64", files=None, run=None, extra_env=None):
-    env_vars = {"GENCAI_CONFIG_DIR": str(cfg), "PATH": "/usr/bin"}
+    env_vars = {"EXCESSION_CONFIG_DIR": str(cfg), "PATH": "/usr/bin"}
     env_vars.update(extra_env or {})
     files = files or {}
     return ProbeEnv(
@@ -69,7 +69,7 @@ class TuneTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.home = Path(self._tmp.name)
-        self.cfg = self.home / "cfg" / "gencai"
+        self.cfg = self.home / "cfg" / "excession"
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -97,8 +97,8 @@ class TuneTests(unittest.TestCase):
 
     # --- Murat decision 3: non-interactive never prompts, never writes --------------------
     def test_non_interactive_changes_nothing_and_never_prompts(self):
-        cases = [(_args(), False, {}), (_args(), True, {"CI": "1"}), (_args(), True, {"GENCAI_TUNE": "no"}),
-                 (_args(yes=True), True, {"GENCAI_TUNE": "no"}), (_args(json=True), True, {})]
+        cases = [(_args(), False, {}), (_args(), True, {"CI": "1"}), (_args(), True, {"EXCESSION_TUNE": "no"}),
+                 (_args(yes=True), True, {"EXCESSION_TUNE": "no"}), (_args(json=True), True, {})]
         for args, tty, extra in cases:
             tenv, out = _tenv(self.cfg, tty=tty, affinity=4, extra_env=extra)
             run_tune(args, tenv)
@@ -148,10 +148,10 @@ class TuneTests(unittest.TestCase):
         self.cfg.mkdir(parents=True)
         (self.cfg / "settings.json").write_text('{"workers": -3, "gpu": "fast", "cache_dir": "rel"}')
         (self.cfg / "tune-0001.json").write_text('{"schema_version": 99, "settings": {"workers": 2}}')
-        vals, src, warns = load_settings({"GENCAI_WORKERS": "true"}, self.cfg)
+        vals, src, warns = load_settings({"EXCESSION_WORKERS": "true"}, self.cfg)
         self.assertEqual(vals, {"workers": None, "gpu": "auto", "cache_dir": None})
         self.assertGreaterEqual(len(warns), 5)
-        vals, src, _ = load_settings({"GENCAI_WORKERS": "6"}, self.cfg)
+        vals, src, _ = load_settings({"EXCESSION_WORKERS": "6"}, self.cfg)
         self.assertEqual((vals["workers"], src["workers"]), (6, "environment"))
         _, _, warns = load_settings({}, self.home / "nope")
         self.assertEqual(warns, [])
@@ -213,7 +213,7 @@ class TuneTests(unittest.TestCase):
         claim = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*(?:x|×|%)(?!\w)")
         self.assertEqual(claim.findall("/tmp/tmpk2x2lt7a/cfg 0.0 GiB"), [])
         self.assertEqual(claim.findall("about 3x faster, 12 % less"), ["3x", "12 %"])
-        cfg = self.home / "tmpk2x2lt7a" / "gencai"
+        cfg = self.home / "tmpk2x2lt7a" / "excession"
         for cores in (1, 8, 64):
             with self.subTest(cores=cores):
                 tenv, _ = _tenv(cfg, files={"/proc/meminfo": MEM_LOW}, disk=1, py=(3, 10), affinity=cores)
@@ -225,13 +225,13 @@ class TuneTests(unittest.TestCase):
 
     # --- CLI wiring: real process, no TTY -------------------------------------------------
     def test_cli_no_tty_writes_nothing(self):
-        env = dict(os.environ, GENCAI_CONFIG_DIR=str(self.cfg), PYTHONPATH=str(ROOT))
-        env.pop("GENCAI_TUNE", None)
+        env = dict(os.environ, EXCESSION_CONFIG_DIR=str(self.cfg), PYTHONPATH=str(ROOT))
+        env.pop("EXCESSION_TUNE", None)
         env.pop("CI", None)
-        proc = subprocess.run([sys.executable, "-m", "gencai", "tune"], env=env, stdin=subprocess.DEVNULL,
+        proc = subprocess.run([sys.executable, "-m", "excession", "tune"], env=env, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=60, start_new_session=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("gencai tune", proc.stdout)
+        self.assertIn("exc tune", proc.stdout)
         self.assertFalse(self.cfg.exists() and any(self.cfg.iterdir()))
 
 
@@ -240,21 +240,21 @@ class InstallerTuneTests(unittest.TestCase):
     def test_piped_install_and_hw_json_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            cfg = home / ".config" / "gencai"
+            cfg = home / ".config" / "excession"
             cfg.mkdir(parents=True)
             (cfg / "hw.json").write_text('{"doctored": true}\n')
             (home / ".bashrc").write_text("# mine\n")
             before = _snapshot(home)
             env = {"HOME": str(home), "PATH": os.environ.get("PATH", ""), "XDG_CONFIG_HOME": str(home / ".config"),
                    "XDG_DATA_HOME": str(home / ".local" / "share"), "XDG_CACHE_HOME": str(home / ".cache"),
-                   "GENCAI_SOURCE_DIR": str(ROOT)}  # never download in tests
+                   "EXCESSION_SOURCE_DIR": str(ROOT)}  # never download in tests
             script = (ROOT / "install.sh").read_bytes()
             # `curl | sh` shape: the script arrives on stdin; tune must not eat it.
             proc = subprocess.run(["sh", "-s"], input=script, cwd=str(ROOT), env=env,
                                   capture_output=True, timeout=180, start_new_session=True)
             self.assertEqual(proc.returncode, 0, proc.stderr.decode())
             # The lines AFTER tune in install.sh still ran, so tune consumed none of the piped script.
-            self.assertIn(b"hello.gai", proc.stdout.split(b"gencai tune:")[-1])
+            self.assertIn(b"hello.exc", proc.stdout.split(b"exc tune:")[-1])
             after = _snapshot(home)
             for name, digest in before.items():
                 self.assertEqual(after[name], digest, name)
@@ -264,8 +264,8 @@ class InstallerTuneTests(unittest.TestCase):
     def test_low_disk_stops_before_copying(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            env = {"HOME": str(home), "PATH": os.environ.get("PATH", ""), "GENCAI_MIN_FREE_KB": str(10 ** 12),
-                   "XDG_DATA_HOME": str(home / "data"), "GENCAI_BIN_DIR": str(home / "bin")}
+            env = {"HOME": str(home), "PATH": os.environ.get("PATH", ""), "EXCESSION_MIN_FREE_KB": str(10 ** 12),
+                   "XDG_DATA_HOME": str(home / "data"), "EXCESSION_BIN_DIR": str(home / "bin")}
             proc = subprocess.run(["sh", str(ROOT / "install.sh")], cwd=str(ROOT), env=env,
                                   capture_output=True, text=True, timeout=60, start_new_session=True)
             self.assertNotEqual(proc.returncode, 0)

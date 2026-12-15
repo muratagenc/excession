@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-# B1 n-body CPython reference: same algorithm and float operation order as b1_nbody.gai.
+# B1 n-body CPython reference: same algorithm and float operation order as b1_nbody.exc.
 import math
 
 

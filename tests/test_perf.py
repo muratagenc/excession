@@ -6,15 +6,15 @@ import sys
 import unittest
 from pathlib import Path
 
-from gencai.benchstats import bootstrap_ci, geomean, ratio_ci
-from gencai.codegen import generate_python_ast
-from gencai.compiler import check_source, run_source
+from excession.benchstats import bootstrap_ci, geomean, ratio_ci
+from excession.codegen import generate_python_ast
+from excession.compiler import check_source, run_source
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _py(src: str) -> str:
-    checked, diags = check_source(src, "t.gai")
+    checked, diags = check_source(src, "t.exc")
     assert not diags, diags
     return ast.unparse(generate_python_ast(checked))
 
@@ -32,7 +32,7 @@ class TypedLoweringTest(unittest.TestCase):
                          ("var x = -9223372036854775807\nlet y = x - 2\n", 9),
                          ("var x = 4611686018427387904\nlet y = 1 + x * 2\n", 13)):
             with self.subTest(src=src):
-                res = run_source(src, "t.gai")
+                res = run_source(src, "t.exc")
                 self.assertFalse(res.ok)
                 d = res.diagnostics[0]
                 self.assertEqual((d.code, d.spans[0].line, d.spans[0].col), ("E030", 2, col))
@@ -79,7 +79,7 @@ class BenchQuickTest(unittest.TestCase):
         self.assertIn("95% CI", out.stdout)
 
     def test_every_benchmark_prints_exactly_what_its_cpython_reference_prints(self):
-        for gai in sorted((ROOT / "bench").glob("*.gai")):
+        for gai in sorted((ROOT / "bench").glob("*.exc")):
             with self.subTest(bench=gai.stem):
                 ref = subprocess.run([sys.executable, str(gai.with_suffix(".py"))], capture_output=True, text=True,
                                      timeout=120, check=True).stdout
@@ -96,7 +96,7 @@ class BenchQuickTest(unittest.TestCase):
         for n in (1000, 5000):
             src = bench.gen_l3(n)
             self.assertLessEqual(abs(len(src.splitlines()) - n), 12)
-            self.assertEqual(check_source(src, "l3.gai")[1], [])
+            self.assertEqual(check_source(src, "l3.exc")[1], [])
 
 
 if __name__ == "__main__":
@@ -123,7 +123,7 @@ class InlineDivIndexTest(unittest.TestCase):
     def test_identical_to_pre_perf_compiler(self):
         for src, out, diag in _BASELINE_CASES:
             with self.subTest(src=src.splitlines()[-1]):
-                r = run_source(src, "t.gai", capture_stdout=True)
+                r = run_source(src, "t.exc", capture_stdout=True)
                 self.assertEqual(r.stdout, out)
                 d = r.diagnostics[0] if r.diagnostics else None
                 got = (d.code, d.spans[0].line, d.spans[0].col, d.message) if d else None
@@ -144,8 +144,8 @@ class InlineDivIndexTest(unittest.TestCase):
 
     def test_codegen_emits_no_comprehensions(self):
         # The walrus temps would be illegal in a comprehension iterable; codegen must never emit one.
-        src = (ROOT / "bench" / "b2_spectral.gai").read_text()
-        tree = generate_python_ast(check_source(src, "b.gai")[0])
+        src = (ROOT / "bench" / "b2_spectral.exc").read_text()
+        tree = generate_python_ast(check_source(src, "b.exc")[0])
         self.assertFalse(any(isinstance(n, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.Lambda))
                              for n in ast.walk(tree)))
 
@@ -166,8 +166,8 @@ _BASELINE_CASES.append(('use python "math"\nlet a: Int = 9223372036854775807\npr
 
 class ReadonlyBorrowTest(unittest.TestCase):
     def test_readonly_set_is_conservative(self):
-        from gencai.codegen import CodeGenerator
-        checked, _ = check_source(_BORROW_SRC, "t.gai")
+        from excession.codegen import CodeGenerator
+        checked, _ = check_source(_BORROW_SRC, "t.exc")
         self.assertEqual(sorted(CodeGenerator(checked).readonly_fns), ["keep", "pass_on", "sum"])
 
     def test_binary_trees_shape_not_copied_per_call(self):
@@ -181,26 +181,26 @@ class ReadonlyBorrowTest(unittest.TestCase):
 
 
 class ParPrerequisiteTest(unittest.TestCase):
-    """D-051: first `par` prerequisite (sonnet's finding, reproduced): GencaiError must survive pickling."""
+    """D-051: first `par` prerequisite (sonnet's finding, reproduced): ExcessionError must survive pickling."""
 
-    def test_gencai_error_pickle_round_trip(self):
+    def test_excession_error_pickle_round_trip(self):
         import pickle
-        from gencai.diagnostics import GencaiError
-        diags = run_source("print 1 div 0\n", "t.gai").diagnostics
-        back = pickle.loads(pickle.dumps(GencaiError(diags)))
+        from excession.diagnostics import ExcessionError
+        diags = run_source("print 1 div 0\n", "t.exc").diagnostics
+        back = pickle.loads(pickle.dumps(ExcessionError(diags)))
         self.assertEqual([(d.code, d.spans[0].line, d.message) for d in back.diagnostics],
                          [(d.code, d.spans[0].line, d.message) for d in diags])
-        self.assertEqual(str(back), str(GencaiError(diags)))
+        self.assertEqual(str(back), str(ExcessionError(diags)))
 
 
 class VersionSourceTest(unittest.TestCase):
-    """D-051: one version source. pyproject must read it from gencai/__init__.py, never hard-code it."""
+    """D-051: one version source. pyproject must read it from excession/__init__.py, never hard-code it."""
 
     def test_pyproject_version_is_dynamic_from_package(self):
         import re
-        from gencai import __version__
+        from excession import __version__
         raw = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIsNone(re.search(r'(?m)^version\s*=\s*"', raw), "pyproject.toml hard-codes a version")
         self.assertRegex(raw, r'(?m)^dynamic = \["version"\]')
-        self.assertRegex(raw, r'(?m)^version = \{attr = "gencai\.__version__"\}$')
+        self.assertRegex(raw, r'(?m)^version = \{attr = "excession\.__version__"\}$')
         self.assertEqual(__version__, "0.1.1")

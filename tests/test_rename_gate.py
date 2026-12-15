@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-"""D-048 rename gate: the old name may appear only in history files, the shim, and marked compat lines."""
+"""rename-4 gate (2026-12-14): the dropped name "gencai" / `.gai` may appear only in history files."""
 from __future__ import annotations
 
 import re
@@ -8,21 +8,19 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OLD = re.compile(r"excession", re.IGNORECASE)
+OLD = re.compile(r"gencai|\.gai\b", re.IGNORECASE)
 
 # Whole files/folders where the old name is allowed: history (left as written), the shim, and rename notes.
 ALLOWED_PREFIXES = (
     "debates/", "logs/", "state/", "research_notes/", "reports/", ".proj/",
-    "excession/",  # deprecated shim package (removed in 0.3.0)
 )
 ALLOWED_FILES = {
-    "decisions.md", "RENAME.md",
-    "tests/test_rename_gate.py", "tests/test_rename_compat.py",
-    "tests/test_seeded_errors.py",  # untouched on purpose (rename-3 brief); imports via the shim
+    "decisions.md", "RENAME.md", "CHANGELOG.md", ".debating.md",
+    "tests/test_rename_gate.py",
 }
 # Single lines: a `rename-compat` marker on the line or the line above, or the README history note.
 MARKER = "rename-compat"
-ALLOWED_LINE = re.compile(r"formerly called Excession")
+ALLOWED_LINE = re.compile(r"briefly called \"gencai\"")
 
 
 def _repo_files() -> list[str]:
@@ -60,12 +58,12 @@ def find_violations() -> list[str]:
 class RenameGateTests(unittest.TestCase):
     def test_old_name_only_in_allowlist(self):
         bad = find_violations()
-        self.assertEqual(bad, [], "old name outside the D-048 allowlist:\n" + "\n".join(bad))
+        self.assertEqual(bad, [], "dropped name gencai outside the rename-4 allowlist:\n" + "\n".join(bad))
 
     def test_gate_catches_a_stray_use(self):
         # The gate must not be a no-op: an unmarked line in a normal file is reported.
         probe = ROOT / "tests" / "_rename_probe.md"
-        probe.write_text("This mentions Excession.\n", encoding="utf-8")
+        probe.write_text("This mentions gencai.\n", encoding="utf-8")
         try:
             self.assertTrue(any(v.startswith("tests/_rename_probe.md:1") for v in find_violations()))
         finally:

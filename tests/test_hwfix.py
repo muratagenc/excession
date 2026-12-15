@@ -13,9 +13,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gencai.settings import load_settings, tune_files, user_keys
-from gencai import tune as tune_mod
-from gencai.tune import build_suggestions, gather_facts, run_tune, write_tune_file
+from excession.settings import load_settings, tune_files, user_keys
+from excession import tune as tune_mod
+from excession.tune import build_suggestions, gather_facts, run_tune, write_tune_file
 from tests.test_tune import _args, _snapshot, _tenv
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +27,7 @@ class _Tmp(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.home = Path(self._tmp.name)
-        self.cfg = self.home / "cfg" / "gencai"
+        self.cfg = self.home / "cfg" / "excession"
         self.cache = self.home / "cache"
 
     def tearDown(self):
@@ -35,21 +35,21 @@ class _Tmp(unittest.TestCase):
 
 
 def _hint_child(cfg: Path, cache: Path, extra: dict[str, str] | None = None) -> subprocess.CompletedProcess:
-    """Run `gencai run hello.gai` in a child whose stdin/stderr claim to be TTYs; report tune import."""
+    """Run `exc run hello.exc` in a child whose stdin/stderr claim to be TTYs; report tune import."""
     code = (
         "import sys, io\n"
         "class T(io.StringIO):\n"
         "    def isatty(self): return True\n"
         "sys.stdin = T(); err = T(); real_err = sys.stderr; sys.stderr = err\n"
-        "from gencai.__main__ import main\n"
-        f"rc = main(['run', {str(ROOT / 'examples' / 'hello.gai')!r}])\n"
+        "from excession.__main__ import main\n"
+        f"rc = main(['run', {str(ROOT / 'examples' / 'hello.exc')!r}])\n"
         "sys.stderr = real_err\n"
-        "print('RC', rc); print('TUNE', 'gencai.tune' in sys.modules); print('ERR', repr(err.getvalue()))\n"
+        "print('RC', rc); print('TUNE', 'excession.tune' in sys.modules); print('ERR', repr(err.getvalue()))\n"
     )
-    env = {k: v for k, v in os.environ.items() if k not in ("CI", "GENCAI_TUNE", "GENCAI_CACHE_DIR")}
+    env = {k: v for k, v in os.environ.items() if k not in ("CI", "EXCESSION_TUNE", "EXCESSION_CACHE_DIR")}
     env.update(PYTHONPATH=str(ROOT), XDG_CONFIG_HOME=str(cfg.parent), XDG_CACHE_HOME=str(cache),
-               GENCAI_CACHE="off")
-    env.pop("GENCAI_CONFIG_DIR", None)
+               EXCESSION_CACHE="off")
+    env.pop("EXCESSION_CONFIG_DIR", None)
     env.update(extra or {})
     return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=60)
 
@@ -59,9 +59,9 @@ class HintMarkerTests(_Tmp):
     def test_marker_in_cache_dir_and_config_not_created(self):
         p = _hint_child(self.cfg, self.cache)
         self.assertIn("RC 0", p.stdout, p.stderr)
-        self.assertIn("gencai tune", p.stdout)  # the tip was shown once
+        self.assertIn("exc tune", p.stdout)  # the tip was shown once
         self.assertFalse(self.cfg.exists(), "config dir must not be created by the hint")
-        self.assertTrue((self.cache / "gencai" / ".tune-hint-shown").exists())
+        self.assertTrue((self.cache / "excession" / ".tune-hint-shown").exists())
         p2 = _hint_child(self.cfg, self.cache)
         self.assertNotIn("tip:", p2.stdout)
 
@@ -77,10 +77,10 @@ class HintMarkerTests(_Tmp):
         p = _hint_child(self.cfg, self.cache)
         self.assertIn("RC 0", p.stdout, p.stderr)
 
-    # item 2: with the marker present, `run` never imports gencai.tune
+    # item 2: with the marker present, `run` never imports excession.tune
     def test_marker_present_skips_tune_import(self):
-        (self.cache / "gencai").mkdir(parents=True)
-        (self.cache / "gencai" / ".tune-hint-shown").write_text("x")
+        (self.cache / "excession").mkdir(parents=True)
+        (self.cache / "excession" / ".tune-hint-shown").write_text("x")
         p = _hint_child(self.cfg, self.cache)
         self.assertIn("RC 0", p.stdout, p.stderr)
         self.assertIn("TUNE False", p.stdout)
@@ -92,23 +92,23 @@ class HintMarkerTests(_Tmp):
         self.assertIn("tip:", p.stdout)  # CI=false is not CI (item 4)
 
     # D-053 follow-up (gemini-carbon): a user who tuned at install never sees the tip, so the marker must
-    # still get written once; otherwise every interactive run imports gencai.tune (~12 ms)
+    # still get written once; otherwise every interactive run imports excession.tune (~12 ms)
     def test_tune_files_present_writes_marker_once(self):
         _tune(self.cfg, 1, {"workers": 3}, FP_A)
         before = _snapshot(self.cfg)
         p = _hint_child(self.cfg, self.cache)
         self.assertIn("RC 0", p.stdout, p.stderr)
         self.assertNotIn("tip:", p.stdout)  # already tuned: no tip
-        self.assertTrue((self.cache / "gencai" / ".tune-hint-shown").exists())
+        self.assertTrue((self.cache / "excession" / ".tune-hint-shown").exists())
         p2 = _hint_child(self.cfg, self.cache)
         self.assertIn("TUNE False", p2.stdout)
         self.assertEqual(_snapshot(self.cfg), before)
 
 
 class JsonTests(_Tmp):
-    # item 3: --json never writes, whatever GENCAI_TUNE / --yes say
+    # item 3: --json never writes, whatever EXCESSION_TUNE / --yes say
     def test_json_never_writes(self):
-        for env in ({}, {"GENCAI_TUNE": "yes"}, {"GENCAI_TUNE": "1"}, {"GENCAI_TUNE": "no"}):
+        for env in ({}, {"EXCESSION_TUNE": "yes"}, {"EXCESSION_TUNE": "1"}, {"EXCESSION_TUNE": "no"}):
             for yes in (False, True):
                 with self.subTest(env=env, yes=yes):
                     tenv, out = _tenv(self.cfg, affinity=4, extra_env=env)
@@ -188,7 +188,7 @@ class PartialWriteTests(_Tmp):
 
 
 def _tune(folder: Path, num: int, settings: dict, fp: str | None) -> None:
-    from gencai.settings import CREATED_BY, SETTINGS_SCHEMA, checksum
+    from excession.settings import CREATED_BY, SETTINGS_SCHEMA, checksum
     folder.mkdir(parents=True, exist_ok=True)
     body = {"schema_version": SETTINGS_SCHEMA, "created_by": CREATED_BY, "settings": settings}
     if fp is not None:
@@ -216,7 +216,7 @@ class FingerprintTests(_Tmp):
     def test_runtime_uses_hw_json_fingerprint_without_probing(self):
         _tune(self.cfg, 1, {"workers": 3}, FP_A)
         (self.cfg / "hw.json").write_text(json.dumps({"fingerprint": FP_B}))
-        with mock.patch("gencai.hwprofile.detect_hardware", side_effect=AssertionError("probed")):
+        with mock.patch("excession.hwprofile.detect_hardware", side_effect=AssertionError("probed")):
             self.assertIsNone(load_settings({}, self.cfg)[0]["workers"])
         (self.cfg / "hw.json").write_text(json.dumps({"fingerprint": FP_A}))
         self.assertEqual(load_settings({}, self.cfg)[0]["workers"], 3)
@@ -253,37 +253,37 @@ class FingerprintTests(_Tmp):
         _tune(self.cfg, 1, {"workers": 3}, FP_A)
         (self.cfg / "settings.json").write_text('{"workers": 2}')
         self.assertEqual(load_settings({}, self.cfg, fingerprint=FP_A)[0]["workers"], 2)
-        self.assertEqual(load_settings({"GENCAI_WORKERS": "7"}, self.cfg, fingerprint=FP_A)[0]["workers"], 7)
+        self.assertEqual(load_settings({"EXCESSION_WORKERS": "7"}, self.cfg, fingerprint=FP_A)[0]["workers"], 7)
         (self.cfg / "settings.json").unlink()
-        self.assertIn("workers", user_keys(self.cfg, {"GENCAI_WORKERS": "2"}))
-        tenv, _ = _tenv(self.cfg, affinity=8, extra_env={"GENCAI_WORKERS": "2"})
+        self.assertIn("workers", user_keys(self.cfg, {"EXCESSION_WORKERS": "2"}))
+        tenv, _ = _tenv(self.cfg, affinity=8, extra_env={"EXCESSION_WORKERS": "2"})
         run_tune(_args(yes=True), tenv)
         self.assertEqual([p.name for _, p in tune_files(self.cfg)], ["tune-0001.json"])  # nothing new offered
 
 
 @unittest.skipIf(os.name == "nt", "POSIX installer")
 class InstallGuardTests(_Tmp):
-    # item 7: install.sh deletes only a folder that holds gencai/__init__.py; otherwise refuses
+    # item 7: install.sh deletes only a folder that holds excession/__init__.py; otherwise refuses
     def _install(self, data: Path) -> subprocess.CompletedProcess:
-        env = {"HOME": str(self.home), "PATH": os.environ.get("PATH", ""), "GENCAI_DATA_DIR": str(data),
-               "GENCAI_BIN_DIR": str(self.home / "bin"), "XDG_CONFIG_HOME": str(self.home / "cfg"),
-               "XDG_CACHE_HOME": str(self.cache), "GENCAI_SOURCE_DIR": str(ROOT), "GENCAI_TUNE": "no"}
+        env = {"HOME": str(self.home), "PATH": os.environ.get("PATH", ""), "EXCESSION_DATA_DIR": str(data),
+               "EXCESSION_BIN_DIR": str(self.home / "bin"), "XDG_CONFIG_HOME": str(self.home / "cfg"),
+               "XDG_CACHE_HOME": str(self.cache), "EXCESSION_SOURCE_DIR": str(ROOT), "EXCESSION_TUNE": "no"}
         return subprocess.run(["sh", str(ROOT / "install.sh")], cwd=str(ROOT), env=env, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=180, start_new_session=True)
 
     def test_refuses_folder_with_user_files(self):
         data = self.home / "mine"
-        (data / "gencai").mkdir(parents=True)
-        (data / "gencai" / "notes.txt").write_text("keep me")
+        (data / "excession").mkdir(parents=True)
+        (data / "excession" / "notes.txt").write_text("keep me")
         (data / "user.txt").write_text("keep me too")
         p = self._install(data)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("Refusing", p.stdout + p.stderr)
-        self.assertEqual((data / "gencai" / "notes.txt").read_text(), "keep me")
-        self.assertEqual(sorted(x.name for x in data.iterdir()), ["gencai", "user.txt"])
+        self.assertEqual((data / "excession" / "notes.txt").read_text(), "keep me")
+        self.assertEqual(sorted(x.name for x in data.iterdir()), ["excession", "user.txt"])
         self.assertFalse((self.home / "bin").exists())
 
-    def test_refuses_non_empty_folder_without_gencai(self):
+    def test_refuses_non_empty_folder_without_excession(self):
         data = self.home / "docs"
         data.mkdir()
         (data / "LICENSE").write_text("my own license")
@@ -293,21 +293,21 @@ class InstallGuardTests(_Tmp):
 
     def test_upgrade_over_real_install_still_works(self):
         data = self.home / "data"
-        (data / "gencai").mkdir(parents=True)
-        (data / "gencai" / "__init__.py").write_text("# old gencai\n")
-        (data / "gencai" / "stale.py").write_text("x")
+        (data / "excession").mkdir(parents=True)
+        (data / "excession" / "__init__.py").write_text("# old excession\n")
+        (data / "excession" / "stale.py").write_text("x")
         p = self._install(data)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        self.assertFalse((data / "gencai" / "stale.py").exists())
-        self.assertTrue((data / "gencai" / "tune.py").exists())
+        self.assertFalse((data / "excession" / "stale.py").exists())
+        self.assertTrue((data / "excession" / "tune.py").exists())
 
 
 @unittest.skipIf(os.name == "nt", "POSIX uninstaller")
 class UninstallGuardTests(_Tmp):
-    # D-053 Disputed 5: uninstall.sh deletes the data folder only if it holds gencai/__init__.py
+    # D-053 Disputed 5: uninstall.sh deletes the data folder only if it holds excession/__init__.py
     def _uninstall(self, data: Path) -> subprocess.CompletedProcess:
-        env = {"HOME": str(self.home), "PATH": os.environ.get("PATH", ""), "GENCAI_DATA_DIR": str(data),
-               "GENCAI_BIN_DIR": str(self.home / "bin"), "XDG_CONFIG_HOME": str(self.home / "cfg"),
+        env = {"HOME": str(self.home), "PATH": os.environ.get("PATH", ""), "EXCESSION_DATA_DIR": str(data),
+               "EXCESSION_BIN_DIR": str(self.home / "bin"), "XDG_CONFIG_HOME": str(self.home / "cfg"),
                "XDG_DATA_HOME": str(self.home / "share")}
         return subprocess.run(["sh", str(ROOT / "uninstall.sh")], cwd=str(self.home), env=env,
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
@@ -323,8 +323,8 @@ class UninstallGuardTests(_Tmp):
 
     def test_removes_real_install(self):
         data = self.home / "data"
-        (data / "gencai").mkdir(parents=True)
-        (data / "gencai" / "__init__.py").write_text("# gencai\n")
+        (data / "excession").mkdir(parents=True)
+        (data / "excession" / "__init__.py").write_text("# excession\n")
         (data / "examples").mkdir()
         p = self._uninstall(data)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)

@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-# L2 interop CPython reference: same loop as l2_interop.gai.
+# L2 interop CPython reference: same loop as l2_interop.exc.
 import math
 
 total = 0.0

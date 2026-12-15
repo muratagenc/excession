@@ -1,0 +1,21 @@
+# Copyright 2026 Murat A. Genc. Apache-2.0.
+PackageIdentifier: MuratAGenc.Excession
+PackageVersion: @VERSION@
+InstallerType: zip
+NestedInstallerType: portable
+ReleaseDate: 2026-12-02
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/muratagenc/excession/releases/download/v@VERSION@/excession-windows-x64.zip
+    InstallerSha256: @WINDOWS_X64_SHA256@
+    NestedInstallerFiles:
+      - RelativeFilePath: excession-windows-x64/excession.exe
+        PortableCommandAlias: excession
+  - Architecture: arm64
+    InstallerUrl: https://github.com/muratagenc/excession/releases/download/v@VERSION@/excession-windows-arm64.zip
+    InstallerSha256: @WINDOWS_ARM64_SHA256@
+    NestedInstallerFiles:
+      - RelativeFilePath: excession-windows-arm64/excession.exe
+        PortableCommandAlias: excession
+ManifestType: installer
+ManifestVersion: 1.9.0

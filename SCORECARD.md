@@ -1,4 +1,4 @@
-# gencai scorecard (Step 0, 2026-12-02)
+# Excession scorecard (Step 0, 2026-12-02)
 
 **No measurements exist yet.** Every number below is a *target*, not a result. A claim about speed or
 friendliness may only quote a row of the results table (§6) together with its date, machine and versions (D-014).
@@ -11,14 +11,14 @@ friendliness may only quote a row of the results table (§6) together with its d
 | B2 | spectral-norm | CLBG | numeric kernels |
 | B3 | binary-trees | CLBG | allocation, memory model |
 | B4 | fannkuch-redux | CLBG | integer and array work |
-| L1 | money ledger: parse 10⁶ transactions, sum, split | ours | gencai's money claim (0.2+) |
+| L1 | money ledger: parse 10⁶ transactions, sum, split | ours | Excession's money claim (0.2+) |
 | L2 | interop boundary: 10⁶ calls to Python `math.sqrt` with `Any` checks | ours | cost of the dial and interop |
 | L3 | compile latency: cold, and after a 1-line edit in a 5 000-line program | ours | build speed (VISION 7) |
 | L4 | deep drop: free a 10⁷-node list; report p99.9 pause | ours | "no GC pauses" (0.3+, decides D-010) |
 
-Languages: gencai, Python (CPython 3.12), C (gcc -O2), Rust (release), Go, Julia. **Two baselines for each language
+Languages: Excession, Python (CPython 3.12), C (gcc -O2), Rust (release), Go, Julia. **Two baselines for each language
 in CLBG tasks:** the fastest CLBG entry, and an *idiomatic* entry (no SIMD intrinsics, no unsafe, ≤ 1.5× the
-Python LOC). gencai is compared mainly against the idiomatic entry. Idiomatic entries are written by us and
+Python LOC). Excession is compared mainly against the idiomatic entry. Idiomatic entries are written by us and
 reviewed by a member who did not write them.
 
 **Protocol** (Kalibera & Jones, ISMM 2013, doi:10.1145/2464157.2464160): pin the versions and inputs, record the
@@ -93,12 +93,12 @@ Every extended row has a protocol, target, and switch rule before any public cla
 | Q1 | Track Q (0.6) | Statevector simulator on Bell, GHZ, Grover, QFT vs exact amplitudes + external OpenQASM 3 parser | Amplitude error ≤ 1e-12; 100% external QASM3 parse pass | Provider rejects valid QASM3 → emit provider profile subset (D-020) |
 | Q2 | Track Q (0.6) | Seeded replay + statistical `expect_distribution` (10 000 shots) | Bell pair \|P(00) − 0.5\| < 0.02 at fixed seed; replay bit-identical | Any non-deterministic replay blocks release |
 | Q3 | Track Q (0.6) | Real-QPU submission via opt-in cloud provider (recorded date, vendor, reported fidelity) | ≥ 1 dated real-QPU run per supported provider before "runs on QPU" claim | Unconfirmed billable target not rejected at compile time → release blocker |
-| A1 | AI / DX (0.2) | Fixed local LLM via stdlib `urllib` repairs S-01..S-16 from diagnostic alone (gencai vs Python/Rust/Elm) | Labelled "LLM proxy, not human data"; ≥ Python fix rate | Error code > 2% freq with lagging A1 rate rewritten first (D-025) |
-| A2 | AI / DX (0.4) | MultiPL-E port of HumanEval-164 across ≥ 3 models (pass@1, gencai vs Python, with/without `gencai fix`) | Published per model and date; corpus Apache-2.0 | > 25% LLM failures are Python-habit syntax after fixes → promote to fix-and-warn (D-031) |
-| A3 | AI / DX (0.4) | Scripted agent repairs S-01..S-16 using only `gencai mcp` tools | 16/16 repaired without direct file hacks | Failing MCP tool blocks 0.4 launch |
+| A1 | AI / DX (0.2) | Fixed local LLM via stdlib `urllib` repairs S-01..S-16 from diagnostic alone (Excession vs Python/Rust/Elm) | Labelled "LLM proxy, not human data"; ≥ Python fix rate | Error code > 2% freq with lagging A1 rate rewritten first (D-025) |
+| A2 | AI / DX (0.4) | MultiPL-E port of HumanEval-164 across ≥ 3 models (pass@1, Excession vs Python, with/without `exc fix`) | Published per model and date; corpus Apache-2.0 | > 25% LLM failures are Python-habit syntax after fixes → promote to fix-and-warn (D-031) |
+| A3 | AI / DX (0.4) | Scripted agent repairs S-01..S-16 using only `exc mcp` tools | 16/16 repaired without direct file hacks | Failing MCP tool blocks 0.4 launch |
 | H1 | Track H (0.2→0.8) | PLIERS think-aloud rounds (3 rounds × 5–15 participants; Round 1 in 0.2 soft-preview playground) | Written report + board stories per round | Recurring confusion pattern > 30% participants → syntax/error revision |
 | H2 | Track H (0.4→0.8) | Opt-in playground telemetry + A/B diagnostic tests (preregistered metric, consent screen) | Time-to-fix and repeated-error deltas with 95% CI | Losing message variant reverted |
-| H3 | Track H (0.8) | Preregistered RCT: gencai vs Python vs Randomo placebo; Token Accuracy Maps; n ≈ 63(1−ρ) | Required before any "friendlier than Python" public claim | Unassisted, AI-assisted, and retention reported separately (D-021) |
+| H3 | Track H (0.8) | Preregistered RCT: Excession vs Python vs Randomo placebo; Token Accuracy Maps; n ≈ 63(1−ρ) | Required before any "friendlier than Python" public claim | Unassisted, AI-assisted, and retention reported separately (D-021) |
 
 ## 5. What we cannot measure yet
 
@@ -109,35 +109,35 @@ level 2); portability (wasm/GPU); the quality of the AI assistant.
 
 | date | release | task | metric | value | CI | machine | versions |
 |---|---|---|---|---|---|---|---|
-| 2026-12-07 | 0.1.0 (HEAD 7a32d35) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 18.97× | [18.65, 19.27] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | perf-1 opt 1 (D-050) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 8.06× | [7.86, 8.30] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (HEAD 7a32d35) | B2 spectral-norm n=100, checks on | wall time ratio excession/CPython | 18.97× | [18.65, 19.27] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | perf-1 opt 1 (D-050) | B2 spectral-norm n=100, checks on | wall time ratio excession/CPython | 8.06× | [7.86, 8.30] n=10 | Linux x86_64 | CPython 3.12.3 |
 
-| 2026-12-07 | 0.1.0 (7a32d35) | B1 n-body 20 000 steps, checks on | wall time ratio gencai/CPython | 29.08× | [28.76, 29.41] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.0 (7a32d35) | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 19.13× | [18.84, 19.42] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.0 (7a32d35) | B3 binary-trees depth 12, checks on | wall time ratio gencai/CPython | 117.26× | [116.13, 118.44] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.0 (7a32d35) | B4 fannkuch-redux n=9, checks on | wall time ratio gencai/CPython | 12.71× | [12.31, 13.08] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.0 (7a32d35) | L2 interop (use python math), checks on | wall time ratio gencai/CPython | 7.03× | [6.92, 7.13] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.0 (7a32d35) | L3 cold `gencai check`, 1001 lines | wall seconds per fresh process | 0.145 s | [0.142, 0.150] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.0 (7a32d35) | L3 cold `gencai check`, 5009 lines | wall seconds per fresh process | 0.394 s | [0.390, 0.398] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B1 n-body 20 000 steps, checks on | wall time ratio gencai/CPython | 2.89× | [2.83, 2.96] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 2.83× | [2.80, 2.88] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B3 binary-trees depth 12, checks on | wall time ratio gencai/CPython | 2.92× | [2.87, 2.97] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B4 fannkuch-redux n=9, checks on | wall time ratio gencai/CPython | 3.06× | [2.97, 3.15] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L2 interop (use python math), checks on | wall time ratio gencai/CPython | 3.42× | [3.36, 3.47] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L3 cold `gencai check`, 1001 lines | wall seconds per fresh process | 0.136 s | [0.133, 0.138] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L3 cold `gencai check`, 5009 lines | wall seconds per fresh process | 0.381 s | [0.379, 0.382] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B1 n-body 20 000 steps, checks on | wall time ratio gencai/CPython | 2.59× | [2.51, 2.67] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B2 spectral-norm n=100, checks on | wall time ratio gencai/CPython | 2.32× | [2.30, 2.33] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B3 binary-trees depth 12, checks on | wall time ratio gencai/CPython | 2.78× | [2.75, 2.80] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B4 fannkuch-redux n=9, checks on | wall time ratio gencai/CPython | 3.07× | [3.00, 3.15] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | L2 interop (use python math), checks on | wall time ratio gencai/CPython | 2.83× | [2.77, 2.89] n=10 | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-14 | 0.1.0 code (b9df02f) | `gencai run` tune-tip check, interactive (fake TTYs), marker present | ms added per run, fresh process | 12.235 ms (imports gencai.tune) | median n=7, range [11.968, 13.510] | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `gencai run` tune-tip check, interactive (fake TTYs), marker present | ms added per run, fresh process | 0.287 ms (gencai.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.272, 2.432] | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-14 | hw-fix-1 build before the marker fix | `gencai run` tune-tip check, interactive (fake TTYs), tune file present, no marker (after 1 warm-up run) | ms added per run, fresh process | 12.244 ms (imports gencai.tune on every run) | median n=7, range [12.020, 14.494]; repeat 12.196 [11.983, 12.472] | Linux x86_64 | CPython 3.12.3 |
-| 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `gencai run` tune-tip check, interactive (fake TTYs), tune file present, marker written by the warm-up run | ms added per run, fresh process | 0.266 ms (gencai.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.261, 0.272]; repeat 0.267 [0.262, 0.326]. Noise: one of 4 series of 7 had a 2.432 ms outlier; the ≤ 1 ms claim is on the median | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | B1 n-body 20 000 steps, checks on | wall time ratio excession/CPython | 29.08× | [28.76, 29.41] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | B2 spectral-norm n=100, checks on | wall time ratio excession/CPython | 19.13× | [18.84, 19.42] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | B3 binary-trees depth 12, checks on | wall time ratio excession/CPython | 117.26× | [116.13, 118.44] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | B4 fannkuch-redux n=9, checks on | wall time ratio excession/CPython | 12.71× | [12.31, 13.08] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | L2 interop (use python math), checks on | wall time ratio excession/CPython | 7.03× | [6.92, 7.13] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | L3 cold `exc check`, 1001 lines | wall seconds per fresh process | 0.145 s | [0.142, 0.150] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.0 (7a32d35) | L3 cold `exc check`, 5009 lines | wall seconds per fresh process | 0.394 s | [0.390, 0.398] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B1 n-body 20 000 steps, checks on | wall time ratio excession/CPython | 2.89× | [2.83, 2.96] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B2 spectral-norm n=100, checks on | wall time ratio excession/CPython | 2.83× | [2.80, 2.88] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B3 binary-trees depth 12, checks on | wall time ratio excession/CPython | 2.92× | [2.87, 2.97] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | B4 fannkuch-redux n=9, checks on | wall time ratio excession/CPython | 3.06× | [2.97, 3.15] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L2 interop (use python math), checks on | wall time ratio excession/CPython | 3.42× | [3.36, 3.47] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L3 cold `exc check`, 1001 lines | wall seconds per fresh process | 0.136 s | [0.133, 0.138] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache off | L3 cold `exc check`, 5009 lines | wall seconds per fresh process | 0.381 s | [0.379, 0.382] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B1 n-body 20 000 steps, checks on | wall time ratio excession/CPython | 2.59× | [2.51, 2.67] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B2 spectral-norm n=100, checks on | wall time ratio excession/CPython | 2.32× | [2.30, 2.33] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B3 binary-trees depth 12, checks on | wall time ratio excession/CPython | 2.78× | [2.75, 2.80] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | B4 fannkuch-redux n=9, checks on | wall time ratio excession/CPython | 3.07× | [3.00, 3.15] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-07 | 0.1.1 perf-1 (D-051), cache warm | L2 interop (use python math), checks on | wall time ratio excession/CPython | 2.83× | [2.77, 2.89] n=10 | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | 0.1.0 code (b9df02f) | `exc run` tune-tip check, interactive (fake TTYs), marker present | ms added per run, fresh process | 12.235 ms (imports excession.tune) | median n=7, range [11.968, 13.510] | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `exc run` tune-tip check, interactive (fake TTYs), marker present | ms added per run, fresh process | 0.287 ms (excession.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.272, 2.432] | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | hw-fix-1 build before the marker fix | `exc run` tune-tip check, interactive (fake TTYs), tune file present, no marker (after 1 warm-up run) | ms added per run, fresh process | 12.244 ms (imports excession.tune on every run) | median n=7, range [12.020, 14.494]; repeat 12.196 [11.983, 12.472] | Linux x86_64 | CPython 3.12.3 |
+| 2026-12-14 | 0.1.1 hw-fix-1 (D-053) | `exc run` tune-tip check, interactive (fake TTYs), tune file present, marker written by the warm-up run | ms added per run, fresh process | 0.266 ms (excession.tune not imported; target ≤ 1 ms: met) | median n=7, range [0.261, 0.272]; repeat 0.267 [0.262, 0.326]. Noise: one of 4 series of 7 had a 2.432 ms outlier; the ≤ 1 ms claim is on the median | Linux x86_64 | CPython 3.12.3 |
 
-Geomean over B1–B4 (gencai/CPython): 0.1.0 **30.17×** → 0.1.1 perf-1 **2.92×** cache off, **2.67×** cache warm.
-All ratios are wall time of a fresh process (Python start-up + gencai compile unless cache warm + run); the CPython
+Geomean over B1–B4 (excession/CPython): 0.1.0 **30.17×** → 0.1.1 perf-1 **2.92×** cache off, **2.67×** cache warm.
+All ratios are wall time of a fresh process (Python start-up + Excession compile unless cache warm + run); the CPython
 reference runs take 0.04–1.06 s, so start-up is a large share of B2 and L2. B1 makes 2 `math.sqrt` interop calls
 per body pair per step (`use python`), so it is partly an interop measure. Checks-off rows and C1 (`par`): not
 measured yet (perf-2, D-051).

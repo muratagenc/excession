@@ -1,8 +1,8 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-name: gencai
+name: excession
 base: core24
 version: '@VERSION@'
-summary: gencai programming language toolchain
+summary: excession programming language toolchain
 description: |
   Statically checked language with exact decimal money, friendly diagnostics,
   Python interop, and hardware profiling. Copyright 2026 Murat A. Genc.
@@ -10,32 +10,32 @@ grade: stable
 confinement: strict
 license: Apache-2.0
 contact: 11024858+muratagenc@users.noreply.github.com
-issues: https://github.com/muratagenc/gencai/issues
-source-code: https://github.com/muratagenc/gencai
+issues: https://github.com/muratagenc/excession/issues
+source-code: https://github.com/muratagenc/excession
 # D-052: core24 needs platforms: (architectures: is core22 syntax). Built natively per arch in publish.yml.
 platforms:
   amd64:
   arm64:
 apps:
-  gencai:
-    command: usr/bin/gencai
+  excession:
+    command: usr/bin/exc
     environment:
-      PYTHONPATH: $SNAP/usr/lib/gencai
-    # home: auto-connects (read user .gai files). hardware-observe/system-observe: NOT auto-connected
-    # (Snap Store review needed); until granted, `gencai hw` degrades (hwprofile treats EACCES as unknown)
-    # and users may run: sudo snap connect gencai:hardware-observe ; sudo snap connect gencai:system-observe
-    # snapd sets HOME=$SNAP_USER_DATA for strict snaps, so ~/.config/gencai and the compile cache stay writable.
+      PYTHONPATH: $SNAP/usr/lib/excession
+    # home: auto-connects (read user .exc files). hardware-observe/system-observe: NOT auto-connected
+    # (Snap Store review needed); until granted, `exc hw` degrades (hwprofile treats EACCES as unknown)
+    # and users may run: sudo snap connect excession:hardware-observe ; sudo snap connect excession:system-observe
+    # snapd sets HOME=$SNAP_USER_DATA for strict snaps, so ~/.config/excession and the compile cache stay writable.
     plugs: [home, hardware-observe, system-observe]
 parts:
-  gencai:
+  excession:
     plugin: nil
     source: .
     # python3, not python3-minimal: decimal (money), json and ctypes live in libpython3.12-stdlib.
     stage-packages: [python3]
     override-build: |
-      mkdir -p "$CRAFT_PART_INSTALL/usr/lib/gencai" "$CRAFT_PART_INSTALL/usr/bin"
-      cp -a gencai examples "$CRAFT_PART_INSTALL/usr/lib/gencai/"
-      printf '%s\n' '#!/bin/sh' 'exec "$SNAP/usr/bin/python3" -m gencai "$@"' > "$CRAFT_PART_INSTALL/usr/bin/gencai"
-      chmod 755 "$CRAFT_PART_INSTALL/usr/bin/gencai"
-      install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/gencai/LICENSE"
-      install -Dm644 NOTICE "$CRAFT_PART_INSTALL/usr/share/doc/gencai/NOTICE"
+      mkdir -p "$CRAFT_PART_INSTALL/usr/lib/excession" "$CRAFT_PART_INSTALL/usr/bin"
+      cp -a excession examples "$CRAFT_PART_INSTALL/usr/lib/excession/"
+      printf '%s\n' '#!/bin/sh' 'exec "$SNAP/usr/bin/python3" -m excession "$@"' > "$CRAFT_PART_INSTALL/usr/bin/exc"
+      chmod 755 "$CRAFT_PART_INSTALL/usr/bin/exc"
+      install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/excession/LICENSE"
+      install -Dm644 NOTICE "$CRAFT_PART_INSTALL/usr/share/doc/excession/NOTICE"

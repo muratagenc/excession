@@ -1,9 +1,9 @@
 # Packaging sources
 
-gencai is created and owned by **Murat A. Genc**. Copyright 2026 Murat A. Genc; Apache-2.0.
+Excession is created and owned by **Murat A. Genc**. Copyright 2026 Murat A. Genc; Apache-2.0.
 
-These files are **build definitions, not published packages**. `python3 -m gencai.packaging render DIR`
-renders every versioned manifest from `gencai/__init__.py` (D-046). Hashes in test renders are deliberately
+These files are **build definitions, not published packages**. `python3 -m excession.packaging render DIR`
+renders every versioned manifest from `excession/__init__.py` (D-046). Hashes in test renders are deliberately
 all zero; CI replaces them with release-asset SHA-256 values before publication. Never publish a zero-hash
 manifest.
 
@@ -18,5 +18,5 @@ Automatic store publishing (D-052): `.github/workflows/publish.yml` runs after a
 uploads the release's own wheel + sdist to PyPI (trusted publishing, checked against `SHA256SUMS.txt`) and builds,
 smoke-tests and uploads the snap (`edge` always, `stable` for numeric `vX.Y.Z` tags). Owner one-time steps:
 [../RENAME.md](../RENAME.md) step 6; `tools/setup-publishing.sh` prints them. Snap plugs: `home` (auto-connects),
-`hardware-observe` + `system-observe` (need a Snap Store auto-connect request; `gencai hw` degrades without them). Generic algorithms: **no sharedlib copy**
-is needed for package templates; the stdlib ar/deb inspector is gencai-specific test infrastructure (D-018).
+`hardware-observe` + `system-observe` (need a Snap Store auto-connect request; `exc hw` degrades without them). Generic algorithms: **no sharedlib copy**
+is needed for package templates; the stdlib ar/deb inspector is excession-specific test infrastructure (D-018).

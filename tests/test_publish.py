@@ -52,7 +52,7 @@ class PublishWorkflowTest(unittest.TestCase):
 
     def test_uploads_only_verified_release_wheel_and_sdist(self):
         resolve = _job_block(self.pub, "resolve")
-        self.assertIn('-p "gencai-$V-py3-none-any.whl" -p "gencai-$V.tar.gz" -p SHA256SUMS.txt', resolve)
+        self.assertIn('-p "excession-$V-py3-none-any.whl" -p "excession-$V.tar.gz" -p SHA256SUMS.txt', resolve)
         self.assertIn("sha256sum -c --ignore-missing SHA256SUMS.txt", resolve)
         self.assertIn("-eq 2", resolve)
         self.assertNotRegex(self.pub, r"python -m build|pip install build")  # never rebuilds
@@ -75,7 +75,7 @@ class PublishWorkflowTest(unittest.TestCase):
         self.assertIn(r"'^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'", self.pub)
         self.assertIn('[ "$EVENT" = "workflow_run" ] &&', self.pub)  # manual runs: edge only
         self.assertIn("ubuntu-24.04-arm", _job_block(self.pub, "snap"))
-        self.assertIn("gencai run examples/hello.gai", self.pub)
+        self.assertIn("exc run examples/hello.exc", self.pub)
 
     def test_third_party_actions_pinned_by_sha(self):
         for ref in re.findall(r"uses: ([\w.-]+/[\w.-]+)@(\S+)", self.pub):
@@ -85,7 +85,7 @@ class PublishWorkflowTest(unittest.TestCase):
     def test_setup_script_matches_names(self):
         sh = _read("tools/setup-publishing.sh")
         for needle in ("publish.yml", "environment pypi", "PYPI_PUBLISH", "SNAPCRAFT_STORE_CREDENTIALS",
-                       "snapcraft register gencai", "hardware-observe"):
+                       "snapcraft register excession", "hardware-observe"):
             self.assertIn(needle, sh)
         self.assertNotIn("PACKAGING.md", sh)
 
@@ -108,7 +108,7 @@ class PublishWorkflowTest(unittest.TestCase):
             shadow.mkdir()
             (shadow / "yaml.py").write_text("raise ImportError('hidden for test')\n")
             env = dict(os.environ, PYTHONPATH=str(shadow))
-            env.pop("GENCAI_REQUIRE_YAML", None)
+            env.pop("EXCESSION_REQUIRE_YAML", None)
             run = lambda *a: subprocess.run([sys.executable, "tools/validate-yaml.py", *a], cwd=ROOT, env=env,
                                             capture_output=True, text=True)
             self.assertEqual(run(".github/workflows").returncode, 0)  # local skip stays allowed
@@ -133,45 +133,45 @@ class DownloadNamesTest(unittest.TestCase):
 
     def test_required_assets_cover_every_system(self):
         req = self._required()
-        for name in ("gencai-windows-x64.msi", "gencai-windows-x64.zip", "gencai-macos-arm64.pkg",
-                     "gencai-macos-x86_64.pkg", "gencai-macos-arm64.tar.gz", "gencai-macos-x86_64.tar.gz",
-                     "gencai-linux-x86_64.tar.gz", "gencai-linux-arm64.tar.gz", "gencai-linux-amd64.deb",
-                     "gencai-linux-arm64.deb", "gencai-linux-noarch.rpm"):
+        for name in ("excession-windows-x64.msi", "excession-windows-x64.zip", "excession-macos-arm64.pkg",
+                     "excession-macos-x86_64.pkg", "excession-macos-arm64.tar.gz", "excession-macos-x86_64.tar.gz",
+                     "excession-linux-x86_64.tar.gz", "excession-linux-arm64.tar.gz", "excession-linux-amd64.deb",
+                     "excession-linux-arm64.deb", "excession-linux-noarch.rpm"):
             self.assertIn(name, req)
         for name in req:
             self.assertNotRegex(name, r"\d+\.\d+|\$")  # stable names: no version, no tag variable
 
     def test_doc_links_match_release_assets(self):
-        optional = {"gencai-windows-arm64.msi", "gencai-windows-arm64.zip"}
+        optional = {"excession-windows-arm64.msi", "excession-windows-arm64.zip"}
         req = self._required()
         for doc in ("README.md", "INSTALL.md"):
             links = set(self.LINK.findall(_read(doc)))
             self.assertTrue(links, doc)
             self.assertEqual(links - req - optional, set(), f"{doc} links to assets release.yml does not build")
             self.assertEqual(req - links, set(), f"{doc} misses a download link")
-            self.assertIn("pip install gencai", _read(doc))
-            self.assertIn("sudo snap install gencai", _read(doc))
+            self.assertIn("pip install excession", _read(doc))
+            self.assertIn("sudo snap install excession", _read(doc))
 
     def test_no_old_names_in_assets(self):
         texts = {p: _read(p) for p in (".github/workflows/release.yml", "README.md", "INSTALL.md",
-                                       "packaging/scoop/gencai.json", "packaging/winget/MuratAGenc.gencai.installer.yaml",
-                                       "packaging/chocolatey/tools/chocolateyinstall.ps1", "gencai/packaging.py")}
+                                       "packaging/scoop/excession.json", "packaging/winget/MuratAGenc.Excession.installer.yaml",
+                                       "packaging/chocolatey/tools/chocolateyinstall.ps1", "excession/packaging.py")}
         for path, text in texts.items():
-            self.assertNotRegex(text, r"exc-v[@0-9$]|exc-\$\{|exc-\$tag|excession-v", path)  # rename-compat: guard
+            self.assertNotRegex(text, r"gencai-|exc-v[@0-9$]|exc-\$\{|exc-\$tag", path)  # rename-compat: guard
         rel = texts[".github/workflows/release.yml"]
         self.assertIn("-arch x64", rel)
         self.assertIn("-arch arm64", rel)
         self.assertIn("msiexec -ArgumentList \"/x", rel)
-        self.assertIn('compgen -G "release-assets/gencai-[0-9]*.tar.gz"', rel)
+        self.assertIn('compgen -G "release-assets/excession-[0-9]*.tar.gz"', rel)
 
 
 class SnapAndPackagingTest(unittest.TestCase):
     def test_snap_smoke_test_saves_under_strict_confinement(self):
-        # D-052 dispute 3: the smoke test must save hw.json (not only --no-save) and find it under ~/snap/gencai.
+        # D-052 dispute 3: the smoke test must save hw.json (not only --no-save) and find it under ~/snap/excession.
         snap_job = _job_block(_read(".github/workflows/publish.yml"), "snap")
-        self.assertIn("gencai hw --no-save", snap_job)
-        self.assertRegex(snap_job, r"(?m)^\s+gencai hw > /tmp/snap-hw\.txt")
-        self.assertIn('$HOME/snap/gencai', snap_job)
+        self.assertIn("exc hw --no-save", snap_job)
+        self.assertRegex(snap_job, r"(?m)^\s+exc hw > /tmp/snap-hw\.txt")
+        self.assertIn('$HOME/snap/excession', snap_job)
         self.assertIn("SNAP_USER_DATA fallback", snap_job)
 
     def test_snapcraft_core24(self):
@@ -185,23 +185,23 @@ class SnapAndPackagingTest(unittest.TestCase):
         self.assertIn("plugs: [home, hardware-observe, system-observe]", snap)
 
     def test_packaging_sources_exist(self):
-        from gencai import packaging
+        from excession import packaging
         for rel in packaging.TEMPLATE_FILES:
             self.assertTrue((ROOT / "packaging" / rel).is_file(), rel)
-        for rel in ("rpm/gencai.spec", "aur/PKGBUILD", "launchpad/debian/rules"):
-            self.assertNotIn("_exc", _read("packaging/" + rel))
+        for rel in ("rpm/excession.spec", "aur/PKGBUILD", "launchpad/debian/rules"):
+            self.assertNotIn("_gencai", _read("packaging/" + rel))  # rename-compat: guard
 
     @unittest.skipUnless(shutil.which("dpkg-deb"), "dpkg-deb not installed")
     def test_build_deb_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
-            r = subprocess.run([sys.executable, "-m", "gencai.packaging", "build-deb", tmp, "--package",
-                                "python3-gencai", "--architecture", "all"], cwd=ROOT, capture_output=True, text=True)
+            r = subprocess.run([sys.executable, "-m", "excession.packaging", "build-deb", tmp, "--package",
+                                "python3-excession", "--architecture", "all"], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr[-2000:])
-            debs = list(Path(tmp).glob("python3-gencai_*_all.deb"))
+            debs = list(Path(tmp).glob("python3-excession_*_all.deb"))
             self.assertEqual(len(debs), 1)
             listing = subprocess.run(["dpkg-deb", "-c", str(debs[0])], capture_output=True, text=True).stdout
-            self.assertIn("man1/gencai.1.gz", listing)
-            self.assertIn("vendor-completions/_gencai", listing)
+            self.assertIn("man1/exc.1.gz", listing)
+            self.assertIn("vendor-completions/_exc", listing)
 
 
 if __name__ == "__main__":

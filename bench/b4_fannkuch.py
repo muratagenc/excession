@@ -1,5 +1,5 @@
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-# B4 fannkuch-redux CPython reference: same algorithm as b4_fannkuch.gai, n = 9.
+# B4 fannkuch-redux CPython reference: same algorithm as b4_fannkuch.exc, n = 9.
 n = 9
 perm1 = list(range(n))
 count = [0] * n

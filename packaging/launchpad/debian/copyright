@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: gencai
-Source: https://github.com/muratagenc/gencai
+Upstream-Name: excession
+Source: https://github.com/muratagenc/excession
 
 Files: *
 Copyright: 2026 Murat A. Genc

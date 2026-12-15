@@ -508,3 +508,13 @@ Dissent: sonnet / claude-code-2 preferred atomic tmp+replace (rejected above). s
 install.sh (not for 0.1.1; `__init__.py` presence is the brief's rule). sonnet / claude-code-2 wanted mtime or
 `written_at` ordering (rejected: NNNN, item 11). claude-code-2 wanted an explicit `$HOME` refusal (covered: non-empty
 $HOME fails the guard). sonnet wanted flush/fsync fault injection (not for 0.1.1; close errors are inside the `try`).
+
+
+## D-054 2026-12-14 rename-4: back to Excession (owner decision)
+Status: decided by Murat A. Genc (owner); executed by Claude Code, not re-debated (owner decisions are fixed).
+Decision: the language is **Excession** again. Command `exc`, source files `.exc`, `exc FILE.exc` runs a program,
+Python/store package `excession`, repository muratagenc/excession. "gencai" and `.gai` are removed with no aliases
+(nobody outside the project used them; 0.1.0 was released as Excession). The D-048 compatibility layer (deprecated
+`exc`/`.exc` notes, `excession` shim package, legacy config/data folders, Replaces/Obsoletes package lines) is removed
+because it would now point at itself. tests/test_rename_gate.py now guards the dropped name instead.
+History files (decisions.md, CHANGELOG.md, debates/, reports/, bench/results/) keep the names they were written with.

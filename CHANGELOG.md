@@ -1,9 +1,12 @@
-# gencai changelog
+# Excession changelog
 
-gencai is created and owned by Murat A. Genc (@muratagenc), its lead designer. Speed numbers here are only those
+Excession is created and owned by Murat A. Genc (@muratagenc), its lead designer. Speed numbers here are only those
 in SCORECARD.md §6.
 
 ## 0.1.1 (unreleased; perf-1 done, perf-2 with `par` still to come)
+
+Name: the language is **Excession** again (D-054): command `exc`, files `.exc`, run a program with `exc hello.exc`.
+The short-lived name "gencai" (Dec 7-14) and `.gai` files are gone.
 
 Language: no change. Every program prints the same output and the same errors as in 0.1.0.
 

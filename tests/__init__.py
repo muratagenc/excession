@@ -3,4 +3,4 @@ import os
 
 # D-051: the suite never reads or writes the user's compile cache (subprocesses inherit this);
 # tests/test_compcache.py turns it on explicitly with a temporary folder.
-os.environ["GENCAI_CACHE"] = "off"
+os.environ["EXCESSION_CACHE"] = "off"

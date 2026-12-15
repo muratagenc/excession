@@ -1,8 +1,8 @@
 {
  "date": "2026-12-07T05:02:52",
- "gencai_version": "0.1.0",
- "gencai_root": "other checkout (base)",
- "gencai_commit": "7a32d35",
+ "excession_version": "0.1.0",
+ "excession_root": "other checkout (base)",
+ "excession_commit": "7a32d35",
  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
  "machine": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
  "cpu": "x86_64",
@@ -10,7 +10,7 @@
  "rows": [
   {
    "bench": "b1_nbody",
-   "gencai_s": [
+   "excession_s": [
     6.432295549999253,
     6.421978351000689,
     6.432085530999757,
@@ -39,7 +39,7 @@
     28.755599105694806,
     29.410057557224235
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 6.519997515499836,
     "median": 6.4964964750001855,
@@ -57,7 +57,7 @@
   },
   {
    "bench": "b2_spectral",
-   "gencai_s": [
+   "excession_s": [
     1.1538876919994436,
     1.1503211489998648,
     1.1452886289998787,
@@ -86,7 +86,7 @@
     18.841706093197516,
     19.423612161097836
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 1.1647319826997773,
     "median": 1.1577794679997169,
@@ -104,7 +104,7 @@
   },
   {
    "bench": "b3_binary_trees",
-   "gencai_s": [
+   "excession_s": [
     25.056787632999658,
     24.738603458999933,
     24.0830934960004,
@@ -133,7 +133,7 @@
     116.12885989224944,
     118.44356647005291
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 24.751351399400118,
     "median": 24.74283919149957,
@@ -151,7 +151,7 @@
   },
   {
    "bench": "b4_fannkuch",
-   "gencai_s": [
+   "excession_s": [
     13.606796245000623,
     13.784976476999873,
     13.808887996000522,
@@ -180,7 +180,7 @@
     12.305917486647926,
     13.076929694345951
    ],
-   "gencai": {
+   "excession": {
     "n": 10,
     "mean": 13.753234246000101,
     "median": 13.763911668499986,
@@ -198,5 +198,5 @@
   }
  ],
  "geomean_ratio": 30.17352421764874,
- "note": "wall time per fresh process, includes gencai compile; ratio = gencai / CPython"
+ "note": "wall time per fresh process, includes excession compile; ratio = excession / CPython"
 }

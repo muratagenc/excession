@@ -1,31 +1,31 @@
-# gencai 0.x language spec (Step 0, 2026-12-02)
+# Excession 0.x language spec (Step 0, 2026-12-02)
 
 Status: **design document (0.1 in progress).** Each rule names the release that implements it and its status (`shipped` / `in progress` / `planned`).
 Decision numbers (D-NNN) point to `decisions.md`. Every design question has a decided default with a switch rule (Murat's Decision mandate).
 
-Executable-doc contract (D-016): every example is a ```` ```gencai ```` block followed directly by an
+Executable-doc contract (D-016): every example is a ```` ```excession ```` block followed directly by an
 ```` ```expect ```` block. The first line of the expect block is `since: 0.N`. After that come either `out:` lines
 (the exact stdout) or one `error: CODE` line followed by `mention:` lines (words the message must contain).
 From 0.1 on, these pairs are golden tests. `tests/test_docs.py` already checks their shape.
 
 ---
 
-Name and files (D-048, shipped): the language is **gencai** (formerly called Excession). Source files end in `.gai`;
-the command is `gencai` (`gencai FILE.gai` is short for `gencai run FILE.gai`). Until 0.3.0 the old `exc` command and
-`.exc` files still work and print one `note:` line on stderr (never in JSON mode). See `RENAME.md`.
+Name and files (rename-4, Murat 2026-12-14): the language is **Excession**. Source files end in `.exc`; the command
+is `exc`, and `exc FILE.exc` is the way to run a program (`exc run FILE.exc` is the same). The Python package is
+`excession`. The language was briefly called "gencai" (Dec 7-14, 2026); that name and its files are gone (no aliases). See `RENAME.md`.
 
 ## 1. Design principles
 
-1. **One canonical form per construct.** No synonyms. `gencai fmt` rewrites code into the canonical form (D-002).
+1. **One canonical form per construct.** No synonyms. `exc fmt` rewrites code into the canonical form (D-002).
 2. **The spec owns the semantics, not the backend.** Python (0.1) and C (0.3) must give the same results on every
    golden test (D-007).
 3. **Errors only use words the learner has already met at their dial level** (Marceau et al. 2011). Every error
    has a code, a location and at least one concrete fix (D-012).
 4. **Friendliness and speed are hypotheses** until SCORECARD.md has a number for them (D-001, D-014).
 
-## 2. Where gencai deliberately does NOT copy Python (D-003..D-006)
+## 2. Where Excession deliberately does NOT copy Python (D-003..D-006)
 
-| Python | gencai | Why |
+| Python | Excession | Why |
 |---|---|---|
 | `x = 1` creates a name | `let x = 1` (fixed) / `var x = 1` (can change); a bare `x = 1` requires an existing `var` | A typo can no longer silently create a new variable |
 | truthiness (`if items:`) | conditions must be `Bool` (`if items.is_empty()`) | Empty-list, 0 and "" bugs become errors |
@@ -43,7 +43,7 @@ an operator such as `-` or `+`, the parser emits E013 ("write `print(-x)`") rath
 Command calls only exist at the start of a statement. Inside expressions, parentheses are required (with optional
 named/label arguments, e.g. `split($1.00, into: 3)`).
 
-**VISION's example line in gencai (D-002).** Free English word order is rejected (the AppleScript/COBOL trap),
+**VISION's example line in Excession (D-002).** Free English word order is rejected (the AppleScript/COBOL trap),
 but VISION item 2 IS delivered through a **closed, unambiguous phrase grammar**:
 1. A fixed set of reserved label words (`of to from at by with into over per`) may label parameters in function
    signatures (`fn buy(qty: Qty[shares], of sym: Symbol)`), enabling statement-level phrase calls (`buy 3 shares of SPY`, 0.2).
@@ -136,23 +136,23 @@ Verified Python facts behind this design (run 2026-12-02, CPython 3.12): `0.1 + 
 
 - 0.1: `use python "math"` makes Python module names available. Results are `Any`, with effect `Unknown`.
 - 0.3: `use c "m.h"` inside `unsafe`, or through a typed `extern fn` declaration.
-- **Source maps are required in 0.1.** Every runtime error shows `.gai` lines, never generated Python.
+- **Source maps are required in 0.1.** Every runtime error shows `.exc` lines, never generated Python.
 
 ## 7. Error-message style (D-012)
 
 ```
-error E012: `total` is used before it was made        (sum.gai, line 2)
+error E012: `total` is used before it was made        (sum.exc, line 2)
   2 | total = total + 5
       ^^^^^
   To make a new name, write `var` (it can change) or `let` (it stays fixed).
   fix:  var total = 5
 ```
-Rules: a stable code (`gencai explain E012`), file:line and a caret, one sentence saying what went wrong, then a
+Rules: a stable code (`exc explain E012`), file:line and a caret, one sentence saying what went wrong, then a
 fix written as code. The fix can be applied mechanically, and the result must compile (scorecard check
 `fix_compiles`). Level-0 messages may not use the words on the level-1+ vocabulary list (`type`, `annotation`,
 `generic`, `borrow`, `lifetime`, `effect`, `pointer`). An AI-suggested fix (opt-in external provider via stdlib
 `urllib`, D-017/D-032) is always shown as a diff, labelled as AI, logged, and **never applied silently**.
-Diagnostics share one structured model rendered as text and as JSONL (`gencai check --format=json`, D-025).
+Diagnostics share one structured model rendered as text and as JSONL (`exc check --format=json`, D-025).
 
 ## 8. Grammar of the 0.1 subset (EBNF sketch)
 
@@ -199,7 +199,7 @@ must return on every path (`E023`, D-006/D-042).
 
 ## 9. Examples
 
-```gencai
+```excession
 print "hello"
 ```
 ```expect
@@ -207,7 +207,7 @@ since: 0.1
 out: hello
 ```
 
-```gencai
+```excession
 var total = 0
 for i in 1..10
     total = total + i
@@ -218,7 +218,7 @@ since: 0.1
 out: 55
 ```
 
-```gencai
+```excession
 fn area(w, h)
     return w * h
 print area(3, 4)
@@ -228,7 +228,7 @@ since: 0.1
 out: 12
 ```
 
-```gencai
+```excession
 let names = ["Ada", "Linus", "Grace"]
 for n in names
     if n.length() > 4
@@ -240,7 +240,7 @@ out: Linus has a long name
 out: Grace has a long name
 ```
 
-```gencai
+```excession
 record Point
     x: Float
     y: Float
@@ -252,7 +252,7 @@ since: 0.1
 out: 25.0
 ```
 
-```gencai
+```excession
 print 7 / 2
 print 7 div 2
 print 7 mod 2
@@ -268,7 +268,7 @@ out: -4
 out: 1
 ```
 
-```gencai
+```excession
 use python "math"
 print math.sqrt(2.0)
 ```
@@ -277,7 +277,7 @@ since: 0.1
 out: 1.4142135623730951
 ```
 
-```gencai
+```excession
 total = 5
 ```
 ```expect
@@ -287,7 +287,7 @@ mention: var
 mention: let
 ```
 
-```gencai
+```excession
 let items = []
 if items
     print "has items"
@@ -298,7 +298,7 @@ error: E020
 mention: is_empty
 ```
 
-```gencai
+```excession
 var x = 9223372036854775807
 x = x + 1
 ```
@@ -308,7 +308,7 @@ error: E030
 mention: too big
 ```
 
-```gencai
+```excession
 let x = 4
 print -x
 ```
@@ -318,7 +318,7 @@ error: E013
 mention: print(-x)
 ```
 
-```gencai
+```excession
 let price = $19.99
 print price * 3
 print 5% of $200
@@ -329,7 +329,7 @@ out: $59.97
 out: $10.00
 ```
 
-```gencai
+```excession
 let cash = $500
 let held = 3 shares
 print cash + held
@@ -341,7 +341,7 @@ mention: dollars
 mention: shares
 ```
 
-```gencai
+```excession
 print split($1.00, into: 3)
 print split(-$1.00, into: 3)
 ```
@@ -351,7 +351,7 @@ out: [$0.34, $0.33, $0.33]
 out: [-$0.34, -$0.33, -$0.33]
 ```
 
-```gencai
+```excession
 let cost = $90.00
 let n = 3 shares
 let each = cost / n
@@ -366,7 +366,7 @@ out: $60.00
 
 ### D-002 golden examples
 
-```gencai
+```excession
 let price = $100.00
 let avg = $120.00
 print "buy" if price < avg
@@ -376,7 +376,7 @@ since: 0.1
 out: buy
 ```
 
-```gencai
+```excession
 fn buy(qty: Qty[shares], of sym: Str)
     print "{qty} of {sym}"
 let price = $100.00
@@ -388,7 +388,7 @@ since: 0.2
 out: 3 shares of SPY
 ```
 
-```gencai
+```excession
 buy 3 share of "SPY"
 ```
 ```expect
@@ -397,7 +397,7 @@ error: E043
 mention: shares
 ```
 
-```gencai
+```excession
 var x = 0
 x = 1 if true if false
 ```
@@ -409,7 +409,7 @@ mention: trailing
 
 ### D-033 value semantics golden examples
 
-```gencai
+```excession
 var a = [1, 2]
 let b = a
 a.append(3)
@@ -420,7 +420,7 @@ since: 0.1
 out: 2
 ```
 
-```gencai
+```excession
 record Box
     v: Int
 var a = Box(v: 1)
@@ -433,7 +433,7 @@ since: 0.1
 out: 1
 ```
 
-```gencai
+```excession
 fn mutate(xs)
     var local = xs
     local.append(99)
@@ -450,7 +450,7 @@ out: 2
 
 ### D-039 and D-040 golden examples (ranges and 0.1 function inference)
 
-```gencai
+```excession
 var c1 = 0
 for i in 1..1
     c1 = c1 + 1
@@ -471,7 +471,7 @@ out: 0
 out: 0
 ```
 
-```gencai
+```excession
 print double(21)
 fn double(n)
     return n * 2
@@ -481,7 +481,7 @@ since: 0.1
 out: 42
 ```
 
-```gencai
+```excession
 fn unused(a, b)
     return a * b
 ```
@@ -491,7 +491,7 @@ error: E022
 mention: unused
 ```
 
-```gencai
+```excession
 fn bump(x)
     return x + 1
 print bump(1)
@@ -505,7 +505,7 @@ mention: number
 
 ### D-042 and D-043 golden examples (`% of Int` promotion and `Any` boundary checks)
 
-```gencai
+```excession
 let n = 200
 print 5% of n
 print 5% of 3
@@ -516,7 +516,7 @@ out: 10.0
 out: 0.15
 ```
 
-```gencai
+```excession
 fn takes(n: Int)
     print n + 1
 use python "math"
@@ -530,22 +530,22 @@ mention: Python
 
 ## 10. Toolchain settings (D-049)
 
-Read by `gencai/settings.py` (`load_settings`, read-only, never raises). Precedence: `GENCAI_WORKERS` /
-`GENCAI_GPU` / `GENCAI_CACHE_DIR` > user `settings.json` > `tune-NNNN.json` files (created only by
-`gencai tune`, never edited) > defaults. Only `settings.json` and `GENCAI_*` are user caps (tune never offers to
+Read by `excession/settings.py` (`load_settings`, read-only, never raises). Precedence: `EXCESSION_WORKERS` /
+`EXCESSION_GPU` / `EXCESSION_CACHE_DIR` > user `settings.json` > `tune-NNNN.json` files (created only by
+`exc tune`, never edited) > defaults. Only `settings.json` and `EXCESSION_*` are user caps (tune never offers to
 change them). All valid tune files merge, oldest first, so the newest (highest NNNN) wins each key it sets
 (D-053). Each tune file records the `hardware_fingerprint` it was made for; a file made for other hardware, or
 one with no fingerprint, does not apply (one warning). At run time the machine's fingerprint is read from
 hw.json (no probing); if unknown, tune files apply. `CI` counts as CI unless it is empty, `0`, `false` or `no`
-(any case). `gencai tune --json` never writes (with `--undo` it is refused, rc 1); its error path prints one JSON
-object `{"error", "written": null}` and exits 1. The one-time `gencai tune` tip on an interactive `gencai run`
-keeps its marker in the user cache folder (`.tune-hint-shown`), never in the config folder. The marker is also written (with no tip) when tune files already exist, so a tuned machine stops checking after one run. The marker folder is `GENCAI_CACHE_DIR`, else the platform cache folder; a `cache_dir` in `settings.json` is not used for it (reading settings.json would cost the parse the fast path avoids; at worst the tip shows once more). Keys (schema_version 1): `workers` int 1..1024 or null (used by `par`
+(any case). `exc tune --json` never writes (with `--undo` it is refused, rc 1); its error path prints one JSON
+object `{"error", "written": null}` and exits 1. The one-time `exc tune` tip on an interactive `exc run`
+keeps its marker in the user cache folder (`.tune-hint-shown`), never in the config folder. The marker is also written (with no tip) when tune files already exist, so a tuned machine stops checking after one run. The marker folder is `EXCESSION_CACHE_DIR`, else the platform cache folder; a `cache_dir` in `settings.json` is not used for it (reading settings.json would cost the parse the fast path avoids; at worst the tip shows once more). Keys (schema_version 1): `workers` int 1..1024 or null (used by `par`
 from 0.1.1), `gpu` `"auto"|"off"` (used from 0.5), `cache_dir` absolute path or null. Bad values warn once and
 use the default. No setting changes the meaning of a program, only where/how it runs.
 
-**Compile cache (D-051, perf-1).** `gencai run` stores the compiled code of a program that passed every check
+**Compile cache (D-051, perf-1).** `exc run` stores the compiled code of a program that passed every check
 in `<cache_dir or user cache folder>/compile/` and reuses it while the source text, the file path as typed, the
-gencai version, the compiler's own source files and the Python bytecode version are all unchanged. Programs with
-errors are never stored, so diagnostics are always fresh; `gencai check` never uses the cache. The folder must
+exc version, the compiler's own source files and the Python bytecode version are all unchanged. Programs with
+errors are never stored, so diagnostics are always fresh; `exc check` never uses the cache. The folder must
 belong to the current user and not be writable by others (POSIX), otherwise the cache is skipped. A damaged
-entry is ignored and recompiled. `GENCAI_CACHE=off` turns it off. The cache never changes output.
+entry is ignored and recompiled. `EXCESSION_CACHE=off` turns it off. The cache never changes output.

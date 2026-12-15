@@ -45,49 +45,49 @@ jobs:
         run: python -m pip install --upgrade pip pyinstaller
       - name: Build one-file standalone binary
         run: |
-          python -m PyInstaller --onefile --clean --paths . --name gencai --collect-submodules gencai gencai/__main__.py
+          python -m PyInstaller --onefile --clean --paths . --name exc --collect-submodules excession excession/__main__.py
       - name: Smoke-test standalone binary before upload (POSIX)
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          out="$(./dist/gencai run examples/hello.gai)"
+          out="$(./dist/exc run examples/hello.exc)"
           echo "$out"
-          test "$out" = "Hello from gencai 0.1!"
-          ./dist/gencai run examples/trading_rule.gai
-          ./dist/gencai explain E040 >/dev/null
-          if ./dist/gencai check --format=json examples/money.gai > /tmp/check.json; then
-            echo "Expected money.gai check to fail with E040" >&2
+          test "$out" = "Hello from Excession 0.1!"
+          ./dist/exc run examples/trading_rule.exc
+          ./dist/exc explain E040 >/dev/null
+          if ./dist/exc check --format=json examples/money.exc > /tmp/check.json; then
+            echo "Expected money.exc check to fail with E040" >&2
             exit 1
           fi
           python -c 'import json, sys; d = json.loads(open("/tmp/check.json", encoding="utf-8").readline()); assert d["code"] == "E040", d'
-          ./dist/gencai hw --no-save --json | python -c 'import json, sys; d = json.load(sys.stdin); assert d["cpu"]["arch"] == "${{ matrix.expected_arch }}", d["cpu"]'
-          ./dist/gencai hw --no-save
+          ./dist/exc hw --no-save --json | python -c 'import json, sys; d = json.load(sys.stdin); assert d["cpu"]["arch"] == "${{ matrix.expected_arch }}", d["cpu"]'
+          ./dist/exc hw --no-save
       - name: Smoke-test standalone binary before upload (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $out = (& .\dist\gencai.exe run examples\hello.gai).Trim()
+          $out = (& .\dist\excession.exe run examples\hello.exc).Trim()
           Write-Host $out
-          if ($out -ne "Hello from gencai 0.1!") { throw "Unexpected output: $out" }
-          .\dist\gencai.exe run examples\trading_rule.gai
-          .\dist\gencai.exe explain E040 | Out-Null
-          $checkOut = & .\dist\gencai.exe check --format=json examples\money.gai
+          if ($out -ne "Hello from Excession 0.1!") { throw "Unexpected output: $out" }
+          .\dist\excession.exe run examples\trading_rule.exc
+          .\dist\excession.exe explain E040 | Out-Null
+          $checkOut = & .\dist\excession.exe check --format=json examples\money.exc
           $checkCode = $LASTEXITCODE   # read before any pipeline: Select-Object -First stops the exe and loses its exit code
           $jsonLine = $checkOut | Select-Object -First 1
-          if ($checkCode -eq 0) { throw "Expected money.gai check to fail with E040" }
+          if ($checkCode -eq 0) { throw "Expected money.exc check to fail with E040" }
           $diag = $jsonLine | ConvertFrom-Json
           if ($diag.code -ne "E040") { throw "Expected E040, got $($diag.code)" }
-          $hw = (& .\dist\gencai.exe hw --no-save --json) | ConvertFrom-Json
+          $hw = (& .\dist\excession.exe hw --no-save --json) | ConvertFrom-Json
           if ($hw.cpu.arch -ne "${{ matrix.expected_arch }}") { throw "Expected arch ${{ matrix.expected_arch }}, got $($hw.cpu.arch)" }
-          .\dist\gencai.exe hw --no-save
+          .\dist\excession.exe hw --no-save
       - name: Package release archive (POSIX)
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          PKG_DIR="gencai-${{ matrix.target }}"   # D-052: stable, unversioned download name
+          PKG_DIR="excession-${{ matrix.target }}"   # D-052: stable, unversioned download name
           mkdir -p "${PKG_DIR}" release-out
-          cp dist/gencai "${PKG_DIR}/gencai"
-          chmod 755 "${PKG_DIR}/gencai"
+          cp dist/excession "${PKG_DIR}/excession"
+          chmod 755 "${PKG_DIR}/excession"
           cp LICENSE NOTICE AUTHORS.md "${PKG_DIR}/"
           cp -R examples "${PKG_DIR}/examples"
           tar -czf "release-out/${PKG_DIR}.tar.gz" "${PKG_DIR}"
@@ -99,23 +99,23 @@ jobs:
             linux-x86_64) DEB_ARCH=amd64 ;;
             linux-arm64) DEB_ARCH=arm64 ;;
           esac
-          python -m gencai.packaging build-deb release-out --package gencai --architecture "$DEB_ARCH" --binary dist/gencai
-          DEB="$(find release-out -name "gencai_*_${DEB_ARCH}.deb" -print -quit)"
-          python -m gencai.packaging inspect-deb "$DEB" >/dev/null
-          mv "$DEB" "release-out/gencai-linux-${DEB_ARCH}.deb"
+          python -m excession.packaging build-deb release-out --package exc --architecture "$DEB_ARCH" --binary dist/excession
+          DEB="$(find release-out -name "excession_*_${DEB_ARCH}.deb" -print -quit)"
+          python -m excession.packaging inspect-deb "$DEB" >/dev/null
+          mv "$DEB" "release-out/excession-linux-${DEB_ARCH}.deb"
       - name: Build unsigned macOS .pkg (signing hook stays off without identity)
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          sh packaging/macos/build-pkg.sh dist/gencai "release-out/gencai-macos-${{ matrix.expected_arch }}.pkg"
-          pkgutil --expand-full "release-out/gencai-macos-${{ matrix.expected_arch }}.pkg" /tmp/gencai-pkg-expanded >/dev/null
+          sh packaging/macos/build-pkg.sh dist/excession "release-out/excession-macos-${{ matrix.expected_arch }}.pkg"
+          pkgutil --expand-full "release-out/excession-macos-${{ matrix.expected_arch }}.pkg" /tmp/excession-pkg-expanded >/dev/null
       - name: Package release archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $pkgDir = "gencai-${{ matrix.target }}"   # D-052: stable, unversioned download name
+          $pkgDir = "excession-${{ matrix.target }}"   # D-052: stable, unversioned download name
           New-Item -ItemType Directory -Force -Path $pkgDir, release-out | Out-Null
-          Copy-Item dist\gencai.exe "$pkgDir\gencai.exe"
+          Copy-Item dist\excession.exe "$pkgDir\excession.exe"
           Copy-Item LICENSE, NOTICE, AUTHORS.md "$pkgDir\"
           Copy-Item -Recurse examples "$pkgDir\examples"
           Compress-Archive -Path $pkgDir -DestinationPath "release-out\$pkgDir.zip"
@@ -124,24 +124,24 @@ jobs:
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 4.0.5
-          $ver = (python -c "import gencai; print(gencai.__version__)").Trim()
+          $ver = (python -c "import excession; print(excession.__version__)").Trim()
           New-Item -ItemType Directory -Force -Path msi-src | Out-Null
-          (Get-Content packaging\windows\gencai.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\gencai.wxs -Encoding utf8
-          Copy-Item dist\gencai.exe, LICENSE, NOTICE msi-src\
-          wix build -arch x64 -b msi-src -o release-out\gencai-windows-x64.msi msi-src\gencai.wxs
-          $msi = (Resolve-Path release-out\gencai-windows-x64.msi).Path
+          (Get-Content packaging\windows\excession.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\excession.wxs -Encoding utf8
+          Copy-Item dist\excession.exe, LICENSE, NOTICE msi-src\
+          wix build -arch x64 -b msi-src -o release-out\excession-windows-x64.msi msi-src\excession.wxs
+          $msi = (Resolve-Path release-out\excession-windows-x64.msi).Path
           $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi-install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content msi-install.log -Tail 40; throw "msi install failed: $($p.ExitCode)" }
-          $exe = Join-Path $env:ProgramFiles "gencai\gencai.exe"
-          $out = (& $exe run examples\hello.gai).Trim()
-          if ($out -ne "Hello from gencai 0.1!") { throw "Installed gencai printed: $out" }
+          $exe = Join-Path $env:ProgramFiles "excession\excession.exe"
+          $out = (& $exe run examples\hello.exc).Trim()
+          if ($out -ne "Hello from Excession 0.1!") { throw "Installed excession printed: $out" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-          if ($machinePath -notlike "*\gencai*") { throw "msi did not add gencai to the machine PATH" }
+          if ($machinePath -notlike "*\excession*") { throw "msi did not add excession to the machine PATH" }
           $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "msi uninstall failed: $($p.ExitCode)" }
-          if (Test-Path $exe) { throw "gencai.exe still present after uninstall" }
+          if (Test-Path $exe) { throw "excession.exe still present after uninstall" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-          if ($machinePath -like "*\gencai*") { throw "PATH entry left behind after uninstall" }
+          if ($machinePath -like "*\excession*") { throw "PATH entry left behind after uninstall" }
       - uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.target }}
@@ -163,29 +163,29 @@ jobs:
         run: python -m pip install --upgrade pip pyinstaller
       - name: Build one-file standalone binary
         run: |
-          python -m PyInstaller --onefile --clean --paths . --name gencai --collect-submodules gencai gencai/__main__.py
+          python -m PyInstaller --onefile --clean --paths . --name exc --collect-submodules excession excession/__main__.py
       - name: Smoke-test standalone binary before upload (Windows ARM64)
         shell: pwsh
         run: |
-          $out = (& .\dist\gencai.exe run examples\hello.gai).Trim()
-          if ($out -ne "Hello from gencai 0.1!") { throw "Unexpected output: $out" }
-          .\dist\gencai.exe run examples\trading_rule.gai
-          .\dist\gencai.exe explain E040 | Out-Null
-          $checkOut = & .\dist\gencai.exe check --format=json examples\money.gai
+          $out = (& .\dist\excession.exe run examples\hello.exc).Trim()
+          if ($out -ne "Hello from Excession 0.1!") { throw "Unexpected output: $out" }
+          .\dist\excession.exe run examples\trading_rule.exc
+          .\dist\excession.exe explain E040 | Out-Null
+          $checkOut = & .\dist\excession.exe check --format=json examples\money.exc
           $checkCode = $LASTEXITCODE   # read before any pipeline: Select-Object -First stops the exe and loses its exit code
           $jsonLine = $checkOut | Select-Object -First 1
-          if ($checkCode -eq 0) { throw "Expected money.gai check to fail with E040" }
+          if ($checkCode -eq 0) { throw "Expected money.exc check to fail with E040" }
           $diag = $jsonLine | ConvertFrom-Json
           if ($diag.code -ne "E040") { throw "Expected E040, got $($diag.code)" }
-          $hw = (& .\dist\gencai.exe hw --no-save --json) | ConvertFrom-Json
+          $hw = (& .\dist\excession.exe hw --no-save --json) | ConvertFrom-Json
           if ($hw.cpu.arch -ne "arm64") { throw "Expected arch arm64, got $($hw.cpu.arch)" }
-          .\dist\gencai.exe hw --no-save
+          .\dist\excession.exe hw --no-save
       - name: Package release archive (Windows ARM64)
         shell: pwsh
         run: |
-          $pkgDir = "gencai-windows-arm64"
+          $pkgDir = "excession-windows-arm64"
           New-Item -ItemType Directory -Force -Path $pkgDir, release-out | Out-Null
-          Copy-Item dist\gencai.exe "$pkgDir\gencai.exe"
+          Copy-Item dist\excession.exe "$pkgDir\excession.exe"
           Copy-Item LICENSE, NOTICE, AUTHORS.md "$pkgDir\"
           Copy-Item -Recurse examples "$pkgDir\examples"
           Compress-Archive -Path $pkgDir -DestinationPath "release-out\$pkgDir.zip"
@@ -193,24 +193,24 @@ jobs:
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 4.0.5
-          $ver = (python -c "import gencai; print(gencai.__version__)").Trim()
+          $ver = (python -c "import excession; print(excession.__version__)").Trim()
           New-Item -ItemType Directory -Force -Path msi-src | Out-Null
-          (Get-Content packaging\windows\gencai.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\gencai.wxs -Encoding utf8
-          Copy-Item dist\gencai.exe, LICENSE, NOTICE msi-src\
-          wix build -arch arm64 -b msi-src -o release-out\gencai-windows-arm64.msi msi-src\gencai.wxs
-          $msi = (Resolve-Path release-out\gencai-windows-arm64.msi).Path
+          (Get-Content packaging\windows\excession.wxs -Raw).Replace('@VERSION@', $ver) | Set-Content msi-src\excession.wxs -Encoding utf8
+          Copy-Item dist\excession.exe, LICENSE, NOTICE msi-src\
+          wix build -arch arm64 -b msi-src -o release-out\excession-windows-arm64.msi msi-src\excession.wxs
+          $msi = (Resolve-Path release-out\excession-windows-arm64.msi).Path
           $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi-install.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content msi-install.log -Tail 40; throw "msi install failed: $($p.ExitCode)" }
-          $exe = Join-Path $env:ProgramFiles "gencai\gencai.exe"
-          $out = (& $exe run examples\hello.gai).Trim()
-          if ($out -ne "Hello from gencai 0.1!") { throw "Installed gencai printed: $out" }
+          $exe = Join-Path $env:ProgramFiles "excession\excession.exe"
+          $out = (& $exe run examples\hello.exc).Trim()
+          if ($out -ne "Hello from Excession 0.1!") { throw "Installed excession printed: $out" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-          if ($machinePath -notlike "*\gencai*") { throw "msi did not add gencai to the machine PATH" }
+          if ($machinePath -notlike "*\excession*") { throw "msi did not add excession to the machine PATH" }
           $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "msi uninstall failed: $($p.ExitCode)" }
-          if (Test-Path $exe) { throw "gencai.exe still present after uninstall" }
+          if (Test-Path $exe) { throw "excession.exe still present after uninstall" }
           $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-          if ($machinePath -like "*\gencai*") { throw "PATH entry left behind after uninstall" }
+          if ($machinePath -like "*\excession*") { throw "PATH entry left behind after uninstall" }
       - uses: actions/upload-artifact@v4
         with:
           name: binary-windows-arm64
@@ -228,44 +228,44 @@ jobs:
         run: |
           python -m pip install --upgrade pip build
           python -m build
-          ls dist/gencai-*-py3-none-any.whl
-          ls dist/gencai-*.tar.gz
+          ls dist/excession-*-py3-none-any.whl
+          ls dist/excession-*.tar.gz
       - name: Smoke-test wheel in clean venv
         run: |
           python -m venv /tmp/exc-release-venv
-          /tmp/exc-release-venv/bin/pip install dist/gencai-*-py3-none-any.whl
-          /tmp/exc-release-venv/bin/gencai run examples/hello.gai
-          /tmp/exc-release-venv/bin/gencai explain E040 >/dev/null
-          if /tmp/exc-release-venv/bin/gencai check --format=json examples/money.gai > /tmp/wheel-check.json; then
-            echo "Expected money.gai check to fail with E040" >&2
+          /tmp/exc-release-venv/bin/pip install dist/excession-*-py3-none-any.whl
+          /tmp/exc-release-venv/bin/exc run examples/hello.exc
+          /tmp/exc-release-venv/bin/exc explain E040 >/dev/null
+          if /tmp/exc-release-venv/bin/exc check --format=json examples/money.exc > /tmp/wheel-check.json; then
+            echo "Expected money.exc check to fail with E040" >&2
             exit 1
           fi
           python -c 'import json; d = json.loads(open("/tmp/wheel-check.json", encoding="utf-8").readline()); assert d["code"] == "E040", d'
-          /tmp/exc-release-venv/bin/gencai hw --no-save
+          /tmp/exc-release-venv/bin/exc hw --no-save
       - name: "Build, inspect, extract and smoke-test the Architecture: all Debian package"
         run: |
-          python -m gencai.packaging build-deb dist --package python3-gencai --architecture all
-          DEB="$(ls dist/python3-gencai_*_all.deb)"
-          python -m gencai.packaging inspect-deb "$DEB" >/dev/null
+          python -m excession.packaging build-deb dist --package python3-excession --architecture all
+          DEB="$(ls dist/python3-excession_*_all.deb)"
+          python -m excession.packaging inspect-deb "$DEB" >/dev/null
           rm -rf /tmp/exc-deb-root
           dpkg-deb -x "$DEB" /tmp/exc-deb-root
-          /tmp/exc-deb-root/usr/bin/gencai --version
-          /tmp/exc-deb-root/usr/bin/gencai hw --no-save
+          /tmp/exc-deb-root/usr/bin/exc --version
+          /tmp/exc-deb-root/usr/bin/exc hw --no-save
       - name: Build and smoke-test the noarch .rpm (rpmbuild; tests already ran in tests.yml)
         run: |
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq rpm cpio
-          V="$(python -c 'import gencai; print(gencai.__version__)')"
+          V="$(python -c 'import excession; print(excession.__version__)')"
           mkdir -p ~/rpmbuild/SOURCES ~/rpmbuild/SPECS /tmp/rpm-render
-          git archive --prefix="gencai-$V/" -o ~/rpmbuild/SOURCES/v$V.tar.gz HEAD
-          cp packaging/rpm/gencai-rpm ~/rpmbuild/SOURCES/
-          python -m gencai.packaging render /tmp/rpm-render
-          rpmbuild -bb --nocheck /tmp/rpm-render/rpm/gencai.spec
-          RPM="$(ls ~/rpmbuild/RPMS/noarch/gencai-$V-*.noarch.rpm)"
+          git archive --prefix="excession-$V/" -o ~/rpmbuild/SOURCES/v$V.tar.gz HEAD
+          cp packaging/rpm/excession-rpm ~/rpmbuild/SOURCES/
+          python -m excession.packaging render /tmp/rpm-render
+          rpmbuild -bb --nocheck /tmp/rpm-render/rpm/excession.spec
+          RPM="$(ls ~/rpmbuild/RPMS/noarch/excession-$V-*.noarch.rpm)"
           rm -rf /tmp/rpm-root && mkdir /tmp/rpm-root && (cd /tmp/rpm-root && rpm2cpio "$RPM" | cpio -idm --quiet)
-          test -f /tmp/rpm-root/usr/share/zsh/site-functions/_gencai
-          PYTHONPATH=/tmp/rpm-root/usr/share/gencai python -m gencai run examples/hello.gai
-          cp "$RPM" dist/gencai-linux-noarch.rpm
+          test -f /tmp/rpm-root/usr/share/zsh/site-functions/_excession
+          PYTHONPATH=/tmp/rpm-root/usr/share/excession python -m exc run examples/hello.exc
+          cp "$RPM" dist/excession-linux-noarch.rpm
       - uses: actions/upload-artifact@v4
         with:
           name: python-dist
@@ -291,29 +291,29 @@ jobs:
           find raw-artifacts -type f -exec cp {} release-assets/ \;
           # D-052 required downloads (stable names; README/INSTALL link to releases/latest/download/<name>).
           for req in \
-            "gencai-linux-x86_64.tar.gz" \
-            "gencai-linux-arm64.tar.gz" \
-            "gencai-linux-amd64.deb" \
-            "gencai-linux-arm64.deb" \
-            "gencai-linux-noarch.rpm" \
-            "gencai-macos-arm64.tar.gz" \
-            "gencai-macos-x86_64.tar.gz" \
-            "gencai-macos-arm64.pkg" \
-            "gencai-macos-x86_64.pkg" \
-            "gencai-windows-x64.zip" \
-            "gencai-windows-x64.msi"; do
+            "excession-linux-x86_64.tar.gz" \
+            "excession-linux-arm64.tar.gz" \
+            "excession-linux-amd64.deb" \
+            "excession-linux-arm64.deb" \
+            "excession-linux-noarch.rpm" \
+            "excession-macos-arm64.tar.gz" \
+            "excession-macos-x86_64.tar.gz" \
+            "excession-macos-arm64.pkg" \
+            "excession-macos-x86_64.pkg" \
+            "excession-windows-x64.zip" \
+            "excession-windows-x64.msi"; do
             if [ ! -f "release-assets/${req}" ]; then
               echo "Missing required release artifact: ${req}" >&2
               exit 1
             fi
           done
-          compgen -G "release-assets/gencai-[0-9]*-py3-none-any.whl" >/dev/null || { echo "Missing wheel" >&2; exit 1; }
-          # [0-9] so the gencai-linux-*.tar.gz binary archives cannot satisfy the sdist check.
-          compgen -G "release-assets/gencai-[0-9]*.tar.gz" >/dev/null || { echo "Missing sdist" >&2; exit 1; }
-          if find release-assets -maxdepth 1 \( -name 'exc-*' -o -name 'excession*' \) | grep -q .; then  # rename-compat: guard
-            echo "Old exc/excession asset name in release (D-052 forbids it)" >&2; exit 1
+          compgen -G "release-assets/excession-[0-9]*-py3-none-any.whl" >/dev/null || { echo "Missing wheel" >&2; exit 1; }
+          # [0-9] so the excession-linux-*.tar.gz binary archives cannot satisfy the sdist check.
+          compgen -G "release-assets/excession-[0-9]*.tar.gz" >/dev/null || { echo "Missing sdist" >&2; exit 1; }
+          if find release-assets -maxdepth 1 -name 'gencai*' | grep -q .; then  # rename-compat: guard
+            echo "Old gencai asset name in release (rename-4 forbids it)" >&2; exit 1
           fi
-          if [ ! -f "release-assets/gencai-windows-arm64.zip" ]; then
+          if [ ! -f "release-assets/excession-windows-arm64.zip" ]; then
             echo "Note: optional windows-arm64 binary absent; users on Windows ARM64 can install the py3-none-any wheel or install.ps1."
           fi
           (cd release-assets && rm -f SHA256SUMS.txt && find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS.txt)
