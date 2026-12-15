@@ -13,13 +13,77 @@ Created by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)) — 
 treats money, percentages and units as real values instead of plain numbers.** It is designed and built in the open
 by a team of AI models from four companies that debate every decision, with Murat making the final call.
 
-> **Status: 0.1, an early working version.** You can write and run real programs today. It runs on top of Python,
-> so it is not fast yet — a native compiler is planned for 0.3. No speed or friendliness claims are made until
+> **Status: 0.1, an early working version.** Excession is a compiled language. You can write and run real programs
+> today, but in 0.1 the compiler is still a bootstrap that runs programs on top of Python, so it is not fast yet. The
+> native compiler (Excession to machine code, goal: faster than C) is in development. No speed or friendliness claims are made until
 > they are measured on the public [SCORECARD](SCORECARD.md).
 
 ---
 
-## Download
+## Install
+
+Pick your system. Each way gives you the `exc` command. No admin rights are needed for the one-line installers.
+
+### Windows 10/11 (x64 and ARM64)
+**Easiest:** download and double-click
+[excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.msi)
+(ARM64 PCs: the `windows-arm64` file in the table below). Then open a **new** PowerShell window.
+
+**Or, in PowerShell** (installs for your user only):
+```powershell
+irm https://raw.githubusercontent.com/muratagenc/excession/main/install.ps1 | iex
+```
+
+### macOS (Apple Silicon and Intel)
+**Easiest:** download and double-click the `.pkg` for your Mac:
+[Apple Silicon (M1-M4)](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.pkg) ·
+[Intel](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.pkg).
+If macOS says the developer cannot be verified: right-click the file and choose "Open".
+
+**Or, in Terminal:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/muratagenc/excession/main/install.sh | sh
+```
+
+### Linux
+**Ubuntu / Debian** (x86_64; ARM64: use `excession-linux-arm64.deb`):
+```sh
+curl -fLO https://github.com/muratagenc/excession/releases/latest/download/excession-linux-amd64.deb
+sudo apt install ./excession-linux-amd64.deb
+```
+**Fedora / RHEL / openSUSE:**
+```sh
+sudo dnf install https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm
+```
+**Any Linux, no sudo:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/muratagenc/excession/main/install.sh | sh
+```
+
+### Check that it works
+```sh
+exc --version
+```
+Details, checksums, other CPUs and uninstalling: **[INSTALL.md](INSTALL.md)**.
+
+## Hello, world
+
+1. Make a file named `hello.exc` with this one line:
+   ```excession
+   print "Hello, world!"
+   ```
+2. Run it:
+   ```sh
+   exc hello.exc
+   ```
+3. You see:
+   ```text
+   Hello, world!
+   ```
+
+A native compiler (`exc build`, gcc-style `-O0`...`-O3`) is in development; see [ROADMAP.md](ROADMAP.md).
+
+### All downloads
 
 One link per system. Links always point at the newest release; check files against `SHA256SUMS.txt`
 ([how](INSTALL.md#5-verifying-downloads-with-sha256sumstxt)). Binaries are unsigned in 0.1 (expect a
@@ -33,8 +97,8 @@ SmartScreen/Gatekeeper prompt; see [INSTALL.md](INSTALL.md#4-standalone-binaries
 | **macOS** Intel | [excession-macos-x86_64.pkg](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.tar.gz) |
 | **Linux** x86_64 | [excession-linux-amd64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-amd64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-x86_64.tar.gz) |
 | **Linux** ARM64 | [excession-linux-arm64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.tar.gz) |
-| **pip** (any OS, Python 3.10+) | `pip install excession` *(after the first release, 0.1.1)* |
-| **snap** (Linux) | `sudo snap install excession` *(after the first release, 0.1.1)* |
+| **pip** (any OS, Python 3.10+) | `pip install excession` *(coming later: store packages wait until Excession is ready)* |
+| **snap** (Linux) | `sudo snap install excession` *(coming later)* |
 
 ## A first look
 
@@ -99,19 +163,6 @@ bin/exc tune                          # suggestions for this machine; asks befor
 ```
 
 On Windows: `bin\exc.cmd run examples\hello.exc` (or `python -m excession run examples/hello.exc`).
-
-## Install
-
-```sh
-# Linux and macOS (no sudo)
-curl -fsSL https://raw.githubusercontent.com/muratagenc/excession/main/install.sh | sh
-
-# Windows PowerShell (x64 and ARM64, no admin rights)
-irm https://raw.githubusercontent.com/muratagenc/excession/main/install.ps1 | iex
-```
-
-Per-OS and per-CPU instructions, checksums, and uninstalling: **[INSTALL.md](INSTALL.md)**.
-Native packages (`apt`, Homebrew, winget, and more) are in progress.
 
 ---
 
