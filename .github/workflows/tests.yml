@@ -82,21 +82,21 @@ jobs:
       - name: Run README quick-start commands verbatim
         shell: bash
         run: |
-          python -m exc run examples/hello.exc
-          python -m exc run examples/trading_rule.exc
-          python -m exc run examples/fizzbuzz.exc
-          python -m exc run examples/interop.exc
-          python -m exc explain E040
-          python -m exc hw --no-save
-          if python -m exc check examples/money.exc; then
+          python -m excession run examples/hello.exc
+          python -m excession run examples/trading_rule.exc
+          python -m excession run examples/fizzbuzz.exc
+          python -m excession run examples/interop.exc
+          python -m excession explain E040
+          python -m excession hw --no-save
+          if python -m excession check examples/money.exc; then
             echo "Expected money.exc to fail with E040" >&2
             exit 1
           fi
-          if python -m exc check examples/typo.exc; then
+          if python -m excession check examples/typo.exc; then
             echo "Expected typo.exc to fail with E010" >&2
             exit 1
           fi
-          (python -m exc check --format=json examples/money.exc || true) | python -c 'import json,sys; d=json.loads(sys.stdin.readline()); assert d["code"]=="E040", d'
+          (python -m excession check --format=json examples/money.exc || true) | python -c 'import json,sys; d=json.loads(sys.stdin.readline()); assert d["code"]=="E040", d'
           if [[ "$(uname -s)" != MINGW* && "$(uname -s)" != MSYS* ]] && [ -x bin/exc ]; then
             bin/exc run examples/hello.exc
             bin/exc run examples/trading_rule.exc

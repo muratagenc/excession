@@ -98,7 +98,7 @@ bin/exc hw                            # what hardware your machine has
 bin/exc tune                          # suggestions for this machine; asks before any change
 ```
 
-On Windows: `bin\exc.cmd run examples\hello.exc` (or `python -m exc run examples/hello.exc`).
+On Windows: `bin\exc.cmd run examples\hello.exc` (or `python -m excession run examples/hello.exc`).
 
 ## Install
 
