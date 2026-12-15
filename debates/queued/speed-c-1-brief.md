@@ -22,3 +22,9 @@ Allowed for measured hot spots, compatible with Linux/Windows/macOS: x86-64 + AR
 ELF/PE/Mach-O. Decide: which kernels (if any) justify asm vs C intrinsics vs compiler auto-vectorization (with evidence),
 the toolchain (e.g. one assembler syntax that builds on all three OSes, or per-target files), runtime CPU dispatch,
 mandatory portable fallback + equality tests, CI on all OS/arch combos, and the "delete if not faster" rule.
+
+## Added (Murat, 2026-12-14, fixed): ALWAYS faster than C, for every future feature
+Design the permanent CI speed gate: benchmark set (B-tasks + stdlib + new feature rows), C references, noise control
+(median of N, CI on ratio, pinned machine or relative-to-C ratios), what blocks a merge (any regression vs last release;
+any lost "faster than C" row), the Murat-approval exception, and how each future brief must declare speed impact.
+Before 0.3 (no native back end) the gate tracks rows and blocks regressions; from 0.3 it enforces "faster than C".
