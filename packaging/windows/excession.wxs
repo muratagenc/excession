@@ -23,7 +23,7 @@
       </Component>
     </ComponentGroup>
     <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="0b74c620-e99b-466f-bec5-0e614e719d28">
-      <Environment Id="excessionPath" Name="PATH" Action="set" Part="append" Value="[INSTALLFOLDER]" System="yes" />
+      <Environment Id="excessionPath" Name="PATH" Action="set" Part="last" Value="[INSTALLFOLDER]" System="yes" />
     </Component>
   </Package>
 </Wix>
