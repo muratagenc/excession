@@ -125,6 +125,7 @@ class PublishWorkflowTest(unittest.TestCase):
 
 class DownloadNamesTest(unittest.TestCase):
     LINK = re.compile(r"releases/latest/download/([A-Za-z0-9._-]+)")
+    PINNED = re.compile(r"releases/download/v0\.1\.1/(excession-(?:macos|windows)-[A-Za-z0-9._-]+)")
 
     def _required(self) -> set[str]:
         rel = (WF / "release.yml").read_text(encoding="utf-8")
@@ -133,9 +134,8 @@ class DownloadNamesTest(unittest.TestCase):
 
     def test_required_assets_cover_every_system(self):
         req = self._required()
-        for name in ("excession-windows-x64.msi", "excession-windows-x64.zip", "excession-macos-arm64.pkg",
-                     "excession-macos-x86_64.pkg", "excession-macos-arm64.tar.gz", "excession-macos-x86_64.tar.gz",
-                     "excession-linux-x86_64.tar.gz", "excession-linux-arm64.tar.gz", "excession-linux-amd64.deb",
+        # macOS/Windows PAUSED (owner, 2026-12-25): Linux assets only; docs link macOS/Windows to the v0.1.1 release.
+        for name in ("excession-linux-x86_64.tar.gz", "excession-linux-arm64.tar.gz", "excession-linux-amd64.deb",
                      "excession-linux-arm64.deb", "excession-linux-noarch.rpm"):
             self.assertIn(name, req)
         for name in req:
@@ -150,6 +150,10 @@ class DownloadNamesTest(unittest.TestCase):
             self.assertEqual(links - req - optional, set(), f"{doc} links to assets release.yml does not build")
             self.assertEqual(req - links, set(), f"{doc} misses a download link")
             self.assertIn("pip install excession", _read(doc))
+            # paused platforms point at the last release that built them, never at "latest"
+            self.assertFalse(re.search(r"releases/latest/download/excession-(macos|windows)", _read(doc)), doc)
+            if doc == "README.md":
+                self.assertTrue(self.PINNED.findall(_read(doc)), doc)
             self.assertIn("sudo snap install excession", _read(doc))
 
     def test_no_old_names_in_assets(self):

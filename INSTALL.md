@@ -13,10 +13,10 @@ SmartScreen/Gatekeeper prompt; see [INSTALL.md](#4-standalone-binaries-no-python
 
 | System | Download |
 |---|---|
-| **Windows** x64 | [excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.zip) |
-| **Windows** ARM64 | [excession-windows-arm64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-arm64.msi) · [.zip](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-arm64.zip) *(if absent: pip below)* |
-| **macOS** Apple Silicon | [excession-macos-arm64.pkg](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.tar.gz) |
-| **macOS** Intel | [excession-macos-x86_64.pkg](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.tar.gz) |
+| **Windows** x64 | [excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-x64.zip) |
+| **Windows** ARM64 | [excession-windows-arm64.msi](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-arm64.msi) · [.zip](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-arm64.zip) *(if absent: pip below)* |
+| **macOS** Apple Silicon | [excession-macos-arm64.pkg](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-arm64.tar.gz) |
+| **macOS** Intel | [excession-macos-x86_64.pkg](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-x86_64.tar.gz) |
 | **Linux** x86_64 | [excession-linux-amd64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-amd64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-x86_64.tar.gz) |
 | **Linux** ARM64 | [excession-linux-arm64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.tar.gz) |
 | **pip** (any OS, Python 3.10+) | `pip install excession` *(after the first release, 0.1.1)* |
@@ -28,10 +28,10 @@ SmartScreen/Gatekeeper prompt; see [INSTALL.md](#4-standalone-binaries-no-python
 |---|---|---|---|
 | **Linux x86_64** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-linux-x86_64.tar.gz`](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-x86_64.tar.gz) |
 | **Linux ARM64 (aarch64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-linux-arm64.tar.gz`](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.tar.gz) |
-| **macOS Apple Silicon (ARM64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-macos-arm64.tar.gz`](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.tar.gz) |
-| **macOS Intel (x86_64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-macos-x86_64.tar.gz`](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.tar.gz) |
-| **Windows 10/11 x64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-windows-x64.zip`](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.zip) |
-| **Windows 10/11 ARM64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-windows-arm64.zip`](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-arm64.zip) *(wheel fallback if absent)* |
+| **macOS Apple Silicon (ARM64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-macos-arm64.tar.gz`](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-arm64.tar.gz) |
+| **macOS Intel (x86_64)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-macos-x86_64.tar.gz`](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-x86_64.tar.gz) |
+| **Windows 10/11 x64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-windows-x64.zip`](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-x64.zip) |
+| **Windows 10/11 ARM64** | `install.ps1` | `pipx install` / `pip install` (`py3-none-any`) | [`excession-windows-arm64.zip`](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-arm64.zip) *(wheel fallback if absent)* |
 | **Other CPUs (RISC-V, ppc64le, etc.)** | `install.sh` | `pipx install` / `pip install` (`py3-none-any`) | Use Python 3.10+ wheel |
 
 ---
@@ -50,7 +50,7 @@ Or from a local git clone:
 
 ```sh
 git clone https://github.com/muratagenc/excession.git
-cd Excession
+cd excession
 ./install.sh
 ```
 
@@ -83,7 +83,7 @@ Or from a local git clone:
 
 ```powershell
 git clone https://github.com/muratagenc/excession.git
-cd Excession
+cd excession
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -111,7 +111,7 @@ pipx install .
 python3 -m pip install --user .
 
 # Or install a downloaded wheel from GitHub Releases
-pipx install bin/exc-0.1.0-py3-none-any.whl
+pipx install ./excession-0.1.1-py3-none-any.whl
 ```
 
 ---

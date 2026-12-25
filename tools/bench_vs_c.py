@@ -3,7 +3,7 @@
 """native-1 (D-055): Excession native vs C on B1-B4 (`python3 tools/bench.py --vs-c`).
 
 Rules (D-055): same algorithm (bench/c/*.c), same machine, scaled inputs so a C run takes ~0.1-2 s, outputs
-checked BEFORE timing (ints exact; floats exact for no-FMA builds, |rel| <= 1e-9 for C builds that contract to FMA),
+checked BEFORE timing (ints exact; Excession floats exact, C floats |rel| <= 1e-9 since GNU-mode C may contract to FMA),
 process-level repetition with interleaved, rotating order, median + paired bootstrap CI of the ratio
 (benchstats; Kalibera & Jones, ISMM 2013, doi:10.1145/2464157.2464160).
 "Faster than C" is claimed only for a row whose 95% CI upper bound is < 1. Single-thread rows only: native-1 has
@@ -66,6 +66,11 @@ def is_control(name: str) -> bool:
 
 def _nums(text: str) -> list[str]:
     return re.findall(r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?", text)
+
+
+def exact_float_for(build: str) -> bool:
+    """Excession builds must print identical floats (D-055); C builds may contract to FMA (GNU default)."""
+    return not build.startswith("c_")
 
 
 def same_output(a: str, b: str, exact_float: bool, tol: float = 1e-9) -> bool:
@@ -133,7 +138,10 @@ def measure(cmds: dict[str, dict[str, list[str]]], runs: int) -> list[dict]:
         ref = outs["exc_default"]
         verified = {}
         for n in names:
-            exact = not n.startswith("c_O3_native")  # GNU-mode -march=native may contract to FMA
+            # Excession builds must match exactly (D-055). Any C build may contract to FMA in GNU mode: gcc's
+            # default is -ffp-contract=fast, and a toolchain whose default -march has FMA contracts even at -O2
+            # (GitHub ubuntu runner, 2026-12-25: c_O2 B1 differed in the 13th digit). C rows: |rel| <= 1e-9.
+            exact = exact_float_for(n)
             tol = FASTMATH_TOL if "fastmath" in n else 1e-9
             verified[n] = same_output(ref, outs[n], exact_float=exact, tol=tol)
             if not verified[n]:

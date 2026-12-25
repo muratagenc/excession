@@ -50,6 +50,8 @@ def _hint_child(cfg: Path, cache: Path, extra: dict[str, str] | None = None) -> 
     env.update(PYTHONPATH=str(ROOT), XDG_CONFIG_HOME=str(cfg.parent), XDG_CACHE_HOME=str(cache),
                EXCESSION_CACHE="off")
     env.pop("EXCESSION_CONFIG_DIR", None)
+    if os.name == "nt":  # Windows ignores XDG_*: point the same folders through the Windows variables
+        env.update(APPDATA=str(cfg.parent), EXCESSION_CACHE_DIR=str(cache / "excession"))
     env.update(extra or {})
     return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=60)
 
