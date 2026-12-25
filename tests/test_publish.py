@@ -210,3 +210,14 @@ class SnapAndPackagingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChecksumFileTests(unittest.TestCase):
+    """SHA256SUMS.txt must never list itself (0.2.0/0.2.1 shipped an empty-file self-entry, so `sha256sum -c` failed)."""
+
+    def test_release_checksums_exclude_the_checksum_file(self):
+        wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        self.assertIn("! -name SHA256SUMS.txt", wf)
+        self.assertIn("> ../SHA256SUMS.txt", wf)
+        self.assertIn("sha256sum -c SHA256SUMS.txt", wf)
+

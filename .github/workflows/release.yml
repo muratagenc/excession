@@ -303,7 +303,9 @@ jobs:
           if [ ! -f "release-assets/excession-windows-arm64.zip" ]; then
             echo "Note: optional windows-arm64 binary absent; users on Windows ARM64 can install the py3-none-any wheel or install.ps1."
           fi
-          (cd release-assets && rm -f SHA256SUMS.txt && find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS.txt)
+          (cd release-assets && rm -f SHA256SUMS.txt && find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%f\n' | LC_ALL=C sort | xargs sha256sum > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt SHA256SUMS.txt)
+          if grep -q ' SHA256SUMS.txt$' release-assets/SHA256SUMS.txt; then echo 'SHA256SUMS.txt must not list itself' >&2; exit 1; fi
+          (cd release-assets && sha256sum -c SHA256SUMS.txt)
           cat release-assets/SHA256SUMS.txt
       - name: Upload verified release-assets bundle (for workflow_dispatch dry-runs)
         uses: actions/upload-artifact@v4
