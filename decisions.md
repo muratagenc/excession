@@ -705,3 +705,65 @@ copies, portable baseline fallback, identical bits checked against each other, a
 path beats the fallback). This meets the owner's asm/SIMD rules without hand-written assembly.
 Rule 2 (shared library): no. Arena layout and record sharing are code-generation details of Excession's C back end.
 Dissent: gemini-hydrogen estimated 32-48 B/node would keep B3 well above pool C. Confirmed: 2.08×.
+
+## D-060 2026-12-15 native-3 step 1: B1 goes to pair-split + `target_clones(x86-64-v3, default)` with an O3 clone (measured 0.84x C)
+Status: decided. Owner order: faster than C now (native-3 brief).
+Why: the only measured B1 win (0.90x, D-059) needed -march=native; this session showed a default -O2 binary reaches
+0.84x when the pair pass is cloned for x86-64-v3 with O3, and refuted dispatch without the O3 clone (1.03x).
+Decision:
+1. **B1 lever = loop distribution + runtime dispatch.** cgen gets a generic transform: in a loop nest where the
+   fields read by a pure prefix of the body (here x/y/z) are not written anywhere in the nest, the prefix is computed
+   for all iterations first into stack arrays, then the rest runs in the original order (exact: same float ops in the
+   same order per value). The pass for the prefix is emitted with
+   `__attribute__((target_clones("arch=x86-64-v3","default"), optimize("O3")))` on gcc (clang: `target_clones` +
+   `#pragma clang loop vectorize(enable)`; MSVC: fallback only). Evidence: `reports/native-3-b1.md`, a default -O2
+   binary at **0.837x C -O2 / 0.838x C -O3 -march=native**, identical bits; dispatch without the O3 clone is 1.03x
+   (refuted), so the O3 clone is part of the decision. ARM64: NEON is baseline, so the default clone already
+   vectorises 2-wide; measure on the first ARM64 runner.
+2. **Rejected as already done:** a CI decision rule for "faster" (claude-code-1): `tools/bench_vs_c.py` already
+   claims a row only when the paired-bootstrap 95% CI upper bound is < 1 (D-055). LTO/`-fno-semantic-interposition`
+   (gemini-hydrogen, accepted): 0% by construction, single TU with `static` functions. Plain SoA: refuted (D-059).
+3. **B3:** gemini-hydrogen is right that O(1) whole-tree release (`xmark`/`xrelease`, cgen.py:138) and the size-class
+   rejection already exist; D-059's switch rule (v8 = 1.5x > 1.3x) is triggered: B3 goes to the **language** lever,
+   a frozen record's fixed-arity list field lowered to inline slots (16 B node), restricted form first.
+4. **Order for native-3:** (a) B1 transform in cgen (this decision), (b) B2: hand ablation of the same O3-clone
+   dispatch on `eval_a`/`mul_av` before cgen work, (c) B3 inline slots, (d) native-2c threads on B2 rows and B4,
+   1-vs-N bit-identity over 20 repeats with a fixed chunk partition independent of N (claude-code-1's test 4).
+5. **Tests required with the cgen build** (claude-code-1, accepted): output identity at -O0..-O3 incl. a check that no
+   `-ffast-math`/`-Ofast` reaches gcc; fallback vs dispatched clone byte-identical (run with the clone forced off);
+   negative test where a prefix field IS written in the nest (transform must not fire).
+Switch rule: if the generated B1 row's 95% CI upper bound is not < 1.0 vs both C builds, drop `optimize("O3")` for
+`-O3` on the whole TU at `exc -O2` and re-measure; if still not < 1, B1 moves to a hand asm kernel under the owner's
+asm rules.
+Rule 2 (shared library): no. A C-codegen transform specific to Excession's back end.
+Dissent: none recorded this round; gemini-hydrogen preferred `target("avx2")` + `__builtin_cpu_supports`
+(equivalent mechanism; `target_clones` chosen because it emits the resolver for us).
+
+## D-061 2026-12-15 native-3a: D-060 loop split is in the compiler (exact, ~4% faster); B1 is NOT yet faster than C; next lever = record SoA inside split nests
+Status: decided. Evidence: reports/native-3-b1.md "native-3a", bench/results/2026-12-15-native3a-vs-c.json.
+Why: the generated split gives identical bits at every level and with the split forced off or forced to the portable
+fallback. B1 `-O default` vs C -O2 moved from 1.020x (native-2b) to **0.961x, CI [0.921, 1.001]**. That is not a claim
+(upper bound >= 1), and against C -O3 -march=native it is 1.047x (slower). D-060's success criterion failed.
+Decision:
+1. **Keep the transform** (cgen.py `split_plan`/`try_split`). Restricted form: a two-level `while` nest with checked
+   bounds, a pure Float prefix (gather lets reading `L[I].f`/`L[J].f`, then compute lets with `/` or `math.sqrt`), and
+   no calls except math.*/length, no return, nothing assigned that the prefix reads. The whole nest is one `XHOT`
+   function: `target_clones("arch=x86-64-v3","default")` + `optimize("O3","no-math-errno","fp-contract=off")`.
+   Measured: making pass B hot alone gives 0%; all three passes must be hot. It is on only where measured (gcc >= 11,
+   x86-64 Linux, optimized); everywhere else the original loop runs, so other platforms have no regression.
+2. Exact simplifications inside split nests: pass C reuses pass A's bounds checks (same index sequence, L unchanged);
+   `L[I]` is checked once per outer iteration, only when the inner loop runs; `+1` after a passing `<` check is
+   unchecked; failures in pass B are int64 OR flags checked after the loop (a `?:` minimum is not vectorised by gcc).
+   Buffers are function-local statics (a 32 KiB stack frame was stack-probed on every call: 1.2x).
+3. **Amends D-060's switch rule.** The first step (whole-TU O3) is already measured by `-O max`: 1.067x vs C
+   -O3 -march=native, so it fails. Before the asm kernel, B1's next lever is **struct-of-arrays storage for
+   List[record of scalars] read inside a split nest**. Evidence: hand C with SoA, run-time n and all passes hot gives
+   0.92x (one informal batch). The ablated generated function without bounds checks and flags gives 0.24 s (~0.92x).
+   Assembly cannot remove a layout cost, so asm comes after SoA.
+4. B2/B3/threads order from D-060 §4 stands (b: B2 hand ablation, c: B3 inline slots, d: native-2c).
+Switch rule: if the SoA-in-split generated row's CI upper bound is not < 1 vs C -O2 on a quiet machine, B1 goes to the
+hand asm kernel under the owner's asm rules. Re-measure all native-3a rows with no third-party load before any claim.
+The speed gate failed on B4 (machine code unchanged, noise under load). Merge waits for a clean gate re-run or Murat.
+Rule 2 (shared library): no. Code-generation specific to Excession's C back end.
+Dissent: claude-code-1's order (B3 and threads first) would have avoided spending this session on a row that is still
+unclaimed. It is recorded, and it is not adopted, because the B1 lever is now 4% from the line with a measured path.

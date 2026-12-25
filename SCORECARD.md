@@ -205,6 +205,19 @@ flags, so a win there is not just compiler flags. No all-core rows yet (native-1
 | 2026-12-15 | native-2b (D-059), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native | 0.988× (**faster than C**, marginal) | [0.983, 0.992] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
 | 2026-12-15 | native-2b (D-059), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2 | 0.912× (**faster than C**) | [0.898, 0.933] n=11 | AMD Ryzen 3 5425U, 8 threads, governor performance | gcc 13.3.0, Linux x86_64 |
 
+| 2026-12-15 | native-3a (D-061), Excession `-O default` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O2 | 0.961× (not faster: CI reaches 1; was 1.020×) | [0.921, 1.001] n=15 | AMD Ryzen 3 5425U, 8 threads, governor performance, third-party load ~40% of one core | gcc 13.3.0, Linux x86_64 |
+| 2026-12-15 | native-3a (D-061), Excession `-O default` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O3 -march=native | 1.047× (slower than C) | [1.024, 1.084] n=15 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-15 | native-3a (D-061), Excession `-O max` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O3 -march=native | 1.067× (slower than C) | [1.010, 1.165] n=15 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-15 | native-3a (D-061), Excession `-O default` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O2 | 1.026× (slower than C; code unchanged) | [1.023, 1.029] n=15 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-15 | native-3a (D-061), Excession `-O default` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O2 | 0.263× (**faster than C**; code unchanged) | [0.259, 0.267] n=15 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-15 | native-3a (D-061), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native | 0.993× (not faster: CI reaches 1; machine code unchanged, see note) | [0.983, 1.004] n=15 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-15 | native-3a (D-061), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2 | 0.913× (**faster than C**) | [0.909, 0.917] n=15 | same | gcc 13.3.0, Linux x86_64 |
+
+native-3a rows: bench/results/2026-12-15-native3a-vs-c.json. Only B1's code changed (loop split + AVX2 clone, D-061;
+reports/native-3-b1.md). The speed gate FAILS on B4 `-O default`/C -O3 -march=native (CI high 1.004, baseline won at
+0.996): B4's generated C differs only in preprocessor lines, so this is measurement noise under machine load, but the
+rule stands: not mergeable without Murat's approval or a clean re-run. Gate baseline unchanged (no new win).
+
 native-2b rows: bench/results/2026-12-15-native2b-vs-c.json, measured before the last runtime tweak (arena end kept in the region mark); an interleaved A/B of that tweak on B3/B4 showed no difference beyond 0.3% (reports/native-2b.md). B4 -O2 margin is thin: a B4-only rerun the same night gave 0.997× with CI 0.992 to 1.003 (not
 faster), so that row is fragile; bounds-check removal for B4 is scheduled in D-059. B1 structure-of-arrays hand test (not a compiler row): reports/native-2b.md §2.
 

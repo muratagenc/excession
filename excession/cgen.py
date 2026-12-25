@@ -21,7 +21,7 @@ from excession.ast_nodes import (
     IndexExpr, IntLit, LetStmt, ListLit, RangeExpr, RecordDecl, ReturnStmt, StrLit, TrailingIfStmt, UnaryOp,
     UsePythonStmt, WhileStmt,
 )
-from excession.checker import CheckResult, Ty
+from excession.checker import TY_FLOAT, CheckResult, Ty
 
 INT64_MIN = -(1 << 63)
 INT64_MAX = (1 << 63) - 1
@@ -83,6 +83,31 @@ def _walk(node: object):
                 if f in ("span",):
                     continue
                 stack.append(getattr(n, f))
+
+
+class _Raw:
+    """A literal C statement inside a rewritten loop body (native-3 loop split)."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+
+
+class _SplitRead:
+    """Expression: one element of a loop-split pass buffer (Float)."""
+
+    def __init__(self, c: str) -> None:
+        self.c = c
+
+
+def _idents(node: object) -> set[str]:
+    return {n.name for n in _walk(node) if isinstance(n, Ident)}
+
+
+def _is_inc(st: object, name: str) -> bool:
+    """`name = name + 1`"""
+    return (isinstance(st, AssignStmt) and isinstance(st.target, Ident) and st.target.name == name
+            and isinstance(st.value, BinaryOp) and st.value.op == "+" and isinstance(st.value.left, Ident)
+            and st.value.left.name == name and isinstance(st.value.right, IntLit) and st.value.right.value == 1)
 
 
 def _root(expr: Expr) -> str | None:
@@ -247,6 +272,27 @@ XUNUSED static const char *xstrcat2(const char *a, const char *b) {
   size_t na = strlen(a), nb = strlen(b); char *s = (char *)xalloc(na + nb + 1);
   memcpy(s, a, na); memcpy(s + na, b, nb); s[na + nb] = 0; return s; }
 static inline void xprint_line(void) { xb_put(&xs, "\n", 1); fwrite(xs.s, 1, xs.len, stdout); xs.len = 0; }
+/* ---- native-3 (D-060): loop split + runtime CPU dispatch ----
+   A split loop nest computes its pure float prefix for all iterations first (pass B, vectorisable), then runs the
+   rest in the original order. Same IEEE operations in the same order per value: identical bits.
+   On only where measured: gcc >= 11, x86-64 Linux (ifunc), optimized builds. Everywhere else the original
+   loop runs (no regression). Test switches: -DXNO_SPLIT (original loop), -DXSPLIT_BASELINE (split, no AVX2
+   clone = the clone's portable fallback), -DXSPLIT_MAX=n (split only nests with <= n iterations).
+   Pass buffers are function-local statics (XSPLIT_MAX doubles each, address never escapes: no aliasing with
+   records). A split nest makes no calls, so it never re-enters; native-2c threads must not run one site twice. */
+#ifndef XSPLIT_MAX
+#define XSPLIT_MAX 1024
+#endif
+#if defined(XNO_SPLIT) || !defined(__OPTIMIZE__) || !defined(__GNUC__) || defined(__clang__) || __GNUC__ < 11 \
+    || !defined(__x86_64__) || !defined(__linux__)
+#define XSPLIT 0
+#elif defined(XSPLIT_BASELINE) || defined(__AVX2__)
+#define XSPLIT 1
+#define XHOT __attribute__((optimize("O3", "no-math-errno", "fp-contract=off")))
+#else
+#define XSPLIT 1
+#define XHOT __attribute__((target_clones("arch=x86-64-v3", "default"), optimize("O3", "no-math-errno", "fp-contract=off")))
+#endif
 """
 
 
@@ -274,9 +320,14 @@ class CGen:
         self.scalar_fns: set[str] = set()
         self.frozen: set[str] = set()
         self.consts: list[str] = []
+        self.no_split = False      # native-3: set while emitting the pieces of a split nest
+        self.split_n = 0
+        self.idx_cache: dict[tuple[str, str], str] = {}   # (list, index var) -> cached record pointer (split nests)
 
     # ---------- types ----------
     def ty(self, e: Expr) -> Ty:
+        if isinstance(e, _SplitRead):
+            return TY_FLOAT
         t = self.ck.expr_types.get(id(e))
         if t is None:
             raise NotNative(f"no type for {type(e).__name__}")
@@ -458,6 +509,8 @@ class CGen:
         return pre, cs
 
     def ex(self, e: Expr) -> tuple[list[str], str]:
+        if isinstance(e, _SplitRead):
+            return [], e.c
         if isinstance(e, IntLit):
             if not INT64_MIN <= e.value <= INT64_MAX:
                 raise NotNative("Int literal out of range")
@@ -507,6 +560,10 @@ class CGen:
                 raise NotNative(f"indexing {tt.kind}")
             if self.ty(e.index).kind != "Int":
                 raise NotNative("non-Int index")
+            if isinstance(e.target, Ident) and isinstance(e.index, Ident):
+                hit = self.idx_cache.get((e.target.name, e.index.name))
+                if hit is not None:
+                    return [], hit
             pre, (cl, ci) = self.seq([(*self.ex(e.target), e.target), (*self.ex(e.index), e.index)])
             return pre, self.slot(tt.elem, f"*xat({cl}, {ci}, {self.loc(e)})")
         if isinstance(e, FieldExpr):
@@ -968,7 +1025,13 @@ class CGen:
             return [I + p for p in pre] + [f"{I}if ({c}) {{"] + self.stmt(st.body, I + "  ") + [f"{I}}}"]
         if isinstance(st, IfStmt):
             return self.if_chain(st.branches, st.else_body, I)
+        if isinstance(st, _Raw):
+            return [I + st.code]
         if isinstance(st, WhileStmt):
+            if not self.no_split:
+                split = self.try_split(st, I)
+                if split is not None:
+                    return split
             pre, c = self.ex(st.condition)
             body = self.loop_body(st.body, I + "  ")
             if not pre:
@@ -1003,6 +1066,336 @@ class CGen:
             return [I + p for p in pre] + [f"{I}{{ XL *{tl} = {c};", f"{I}for (int64_t {ti} = 0; {ti} < {tl}->len; {ti}++) {{"
                                            ] + body + [f"{I}}} }}"]
         raise NotNative(type(st).__name__)
+
+    # ---------- native-3 (D-060): loop split ----------
+    def split_expr(self, e, loopvars: tuple[str, str], info: dict) -> bool:
+        """Is `e` a pure Float expression the split may move? Collects names, field reads and heavy ops in info."""
+        if isinstance(e, FloatLit):
+            return True
+        if not isinstance(e, Expr) or self.ck.expr_types.get(id(e)) is None or self.ty(e).kind != "Float":
+            return False
+        if isinstance(e, Ident):
+            if e.name in loopvars or e.name in self.records or e.name in self.fns or e.name == self.math_alias:
+                return False
+            info["names"].add(e.name)
+            return True
+        if isinstance(e, UnaryOp):
+            return e.op == "-" and self.split_expr(e.operand, loopvars, info)
+        if isinstance(e, BinaryOp):
+            if e.op not in ("+", "-", "*", "/"):
+                return False
+            if e.op == "/":
+                info["heavy"].append(e)
+            return self.split_expr(e.left, loopvars, info) and self.split_expr(e.right, loopvars, info)
+        if isinstance(e, CallExpr):
+            c = e.callee
+            if (isinstance(c, FieldExpr) and isinstance(c.target, Ident) and c.target.name == self.math_alias
+                    and self.math_alias is not None and c.field == "sqrt" and len(e.args) == 1
+                    and e.args[0].name is None):
+                info["heavy"].append(e)
+                return self.split_expr(e.args[0].value, loopvars, info)
+            return False
+        if isinstance(e, FieldExpr):
+            t = e.target
+            if (isinstance(t, IndexExpr) and isinstance(t.target, Ident) and isinstance(t.index, Ident)
+                    and t.index.name in loopvars and self.ty(t.target).kind == "List"
+                    and self.ty(t).kind == "Record"):
+                info["fields"].add(e.field)
+                info["lists"].add(t.target.name)
+                return True
+        return False
+
+    def split_bound(self, e, names: set[str]) -> bool:
+        """Loop-control expression the split may evaluate more than once: Int names, literals, + -, xs.length()."""
+        if isinstance(e, IntLit):
+            return True
+        if isinstance(e, Ident):
+            names.add(e.name)
+            return self.ty(e).kind == "Int"
+        if isinstance(e, BinaryOp) and e.op in ("+", "-"):
+            return self.split_bound(e.left, names) and self.split_bound(e.right, names)
+        if (isinstance(e, CallExpr) and not e.args and isinstance(e.callee, FieldExpr)
+                and e.callee.field == "length" and isinstance(e.callee.target, Ident)):
+            names.add(e.callee.target.name)
+            return self.ty(e.callee.target).kind == "List"
+        return False
+
+    def split_plan(self, st: WhileStmt):
+        """Recognise the restricted D-060 form, or None:
+
+            while I < N                  (I an Int variable declared before the loop)
+                var J = <init>
+                while J < M
+                    let a = <pure Float, may read L[I].f / L[J].f>     # prefix: "gather" lets, then
+                    let b = <pure Float of earlier lets/invariants, with / or math.sqrt>   # "compute" lets
+                    <rest>
+                    J = J + 1
+                I = I + 1
+
+        Safe only when nothing in the nest can change what the prefix reads: no field read by the prefix is
+        assigned, no invariant / list / bound is assigned or redeclared, no calls except math.* and length,
+        no return. Then computing the prefix for all iterations first gives the same values."""
+        c = st.condition
+        if not (isinstance(c, BinaryOp) and c.op == "<" and isinstance(c.left, Ident)) or len(st.body) != 3:
+            return None
+        iv = c.left.name
+        letj, inner, inci = st.body
+        if not (isinstance(letj, LetStmt) and letj.mutable and isinstance(inner, WhileStmt) and _is_inc(inci, iv)):
+            return None
+        jv = letj.name
+        ic = inner.condition
+        if not (isinstance(ic, BinaryOp) and ic.op == "<" and isinstance(ic.left, Ident) and ic.left.name == jv):
+            return None
+        if self.ty(c.left).kind != "Int" or self.decl_type(letj).kind != "Int" or len(inner.body) < 3 \
+                or not _is_inc(inner.body[-1], jv):
+            return None
+        bound_names: set[str] = set()
+        if not (self.split_bound(c.right, bound_names) and self.split_bound(letj.value, bound_names)
+                and self.split_bound(ic.right, bound_names)):
+            return None
+        loopvars = (iv, jv)
+        kind: dict[str, str] = {}
+        prefix: list[LetStmt] = []
+        refs: dict[str, set[str]] = {}
+        fields: set[str] = set()
+        lists: set[str] = set()
+        invariants: set[str] = set()
+        heavy: list = []
+        for s in inner.body[:-1]:
+            if not isinstance(s, LetStmt) or s.mutable or s.name in kind or s.name in loopvars:
+                break
+            if self.decl_type(s).kind != "Float":
+                break
+            info = {"names": set(), "fields": set(), "lists": set(), "heavy": []}
+            if not self.split_expr(s.value, loopvars, info):
+                break
+            own = info["names"] & set(kind)
+            if info["fields"]:
+                if any(kind[r] == "c" for r in own):
+                    break
+                kind[s.name] = "g"
+            else:
+                if not own:
+                    break  # loop-invariant: nothing to vectorise
+                kind[s.name] = "c"
+                heavy.extend(info["heavy"])
+            refs[s.name] = own
+            fields |= info["fields"]
+            lists |= info["lists"]
+            invariants |= info["names"] - set(kind)
+            prefix.append(s)
+        if not heavy or not any(v == "g" for v in kind.values()):
+            return None
+        rest = inner.body[len(prefix):-1]
+        if not rest:
+            return None
+        protected = invariants | lists | bound_names | {iv, jv} | set(kind)
+        for n in _walk(st.body):
+            if isinstance(n, ReturnStmt):
+                return None
+            if isinstance(n, CallExpr):
+                cal = n.callee
+                if not (isinstance(cal, FieldExpr) and (
+                        (isinstance(cal.target, Ident) and cal.target.name == self.math_alias
+                         and self.math_alias is not None)
+                        or (cal.field in ("length", "is_empty") and not n.args))):
+                    return None
+            if isinstance(n, LetStmt) and n.name in protected and n is not letj and not any(n is p for p in prefix):
+                return None
+            if isinstance(n, ForStmt) and n.var_name in protected:
+                return None
+            if isinstance(n, AssignStmt):
+                if n is inci or n is inner.body[-1]:
+                    continue
+                tg = n.target
+                if isinstance(tg, Ident) and tg.name in protected:
+                    return None
+                if isinstance(tg, FieldExpr) and tg.field in fields:
+                    return None
+                if isinstance(tg, IndexExpr) and _root(tg) in lists:
+                    return None
+                if not isinstance(tg, (Ident, FieldExpr, IndexExpr)):
+                    return None
+        rest_names = _idents(rest)
+        comp_names: set[str] = set()
+        for s in prefix:
+            if kind[s.name] == "c":
+                comp_names |= refs[s.name]
+        arr_g = [s.name for s in prefix if kind[s.name] == "g" and (s.name in rest_names or s.name in comp_names)]
+        arr_c = [s.name for s in prefix if kind[s.name] == "c" and s.name in rest_names]
+        return {"iv": iv, "jv": jv, "letj": letj, "inner": inner, "inci": inci, "prefix": prefix, "kind": kind,
+                "rest": rest, "arr_g": arr_g, "arr_c": arr_c, "invariants": sorted(invariants), "heavy": heavy,
+                "comp_in": [n for n in arr_g if n in comp_names], "lists": lists}
+
+    def split_vec(self, e, pre: list[str]) -> str:
+        """C for a compute-let expression inside pass B: no xfail calls (they block vectorisation); domain and
+        zero-divisor failures are OR-ed into 64-bit flags (a `?:` minimum is NOT vectorised by gcc: measured)."""
+        if isinstance(e, FloatLit):
+            return c_float(e.value)
+        if isinstance(e, Ident):
+            return _id("v_", e.name)
+        if isinstance(e, UnaryOp):
+            return f"(-{self.split_vec(e.operand, pre)})"
+        if isinstance(e, BinaryOp):
+            a = self.split_vec(e.left, pre)
+            b = self.split_vec(e.right, pre)
+            if e.op == "/":
+                t = self.tmp()
+                pre.append(f"double {t} = {b};")
+                pre.append(f"fdv |= (int64_t)({t} == 0.0);")  # 64-bit flag: same lane width as the compare (no packing)
+                return f"({a} / {t})"
+            return f"({a} {e.op} {b})"
+        if isinstance(e, CallExpr):
+            t = self.tmp()
+            pre.append(f"double {t} = {self.split_vec(e.args[0].value, pre)};")
+            pre.append(f"fsq |= (int64_t)({t} < 0.0);")  # sqrt of a negative stops (NaN passes, as in xsqrt)
+            return f"sqrt({t})"
+        raise NotNative("loop split expression")  # unreachable: split_plan accepted only the forms above
+
+    def try_split(self, st: WhileStmt, I: str) -> list[str] | None:
+        """Emit a split nest as one hot function (passes A, B, C all compiled O3 + AVX2 clone: measured, a hot pass B
+        alone is not faster) called before the original loop; the original runs when XSPLIT is off or the nest has
+        more than XSPLIT_MAX iterations (the function then returns 1 before any side effect)."""
+        plan = self.split_plan(st)
+        if plan is None:
+            return None
+        from dataclasses import replace
+
+        sid = self.split_n
+        self.split_n += 1
+        iv, letj, inner, inci = plan["iv"], plan["letj"], plan["inner"], plan["inci"]
+        arrays = plan["arr_g"] + plan["arr_c"]
+        buf = f"xb{sid}"
+        slot = {n: f"{buf}[{k}]" for k, n in enumerate(arrays)}
+        # free variables of the nest: by value, or copy-in/copy-out when assigned (no calls inside: exact)
+        declared = {n.name for n in _walk(st.body) if isinstance(n, LetStmt)} | \
+                   {n.var_name for n in _walk(st.body) if isinstance(n, ForStmt)}
+        first: dict[str, Ident] = {}
+        for n in _walk(st):
+            if isinstance(n, Ident) and n.name not in declared and n.name not in self.records \
+                    and n.name not in self.fns and n.name != self.math_alias:
+                first.setdefault(n.name, n)
+        assigned = {n.target.name for n in _walk(st) if isinstance(n, AssignStmt) and isinstance(n.target, Ident)}
+        params, args, prolog, epilog = [], [], [], []
+        for name in sorted(first):
+            ct, v = self.ctype(self.ty(first[name])), _id("v_", name)
+            if name in assigned:
+                params.append(f"{ct} *p_{v}")
+                args.append(f"&{v}")
+                prolog.append(f"  {ct} {v} = *p_{v};")
+                epilog.append(f"  *p_{v} = {v};")
+            else:
+                params.append(f"{ct} {v}")
+                args.append(v)
+        sq = next((h for h in plan["heavy"] if isinstance(h, CallExpr)), None)
+        dv = next((h for h in plan["heavy"] if isinstance(h, BinaryOp)), None)
+        l_sq = self.loc(sq) if sq is not None else 0
+        l_dv = self.loc(dv) if dv is not None else 0
+        tk, ts = self.tmp(), self.tmp()
+        vI = _id("v_", iv)
+        lists = plan["lists"]
+
+        # `I = I + 1` / `J = J + 1` end an iteration that began with `I < N` / `J < M` and nothing else assigns
+        # I or J (split_plan): the +1 cannot overflow, so the hot passes skip the checked add.
+        inc_i, inc_j = _Raw(f"{_id('v_', iv)}++;"), _Raw(f"{_id('v_', plan['jv'])}++;")
+
+        def nest(inner_body: list, outer_pre: list) -> WhileStmt:
+            return replace(st, body=[letj, *outer_pre, replace(inner, body=inner_body), inc_i])
+
+        guard_pre, guard = self.ex(inner.condition)
+        if guard_pre:
+            raise NotNative("loop split guard")  # unreachable: split_bound allows only side-effect-free bounds
+
+        def caches(stmts: list, verified: set | None = None):
+            """Record pointers `L[I]`, `L[J]` read unconditionally in every inner iteration of `stmts`, loaded once:
+            `L[J]` per inner iteration, `L[I]` per outer iteration but only when the inner loop runs (exactly when
+            the original reads it). L, I and J cannot change inside the nest (split_plan). Pairs in `verified` were
+            bounds-checked by pass A for the same index sequence, so pass C reads them unchecked."""
+            outer_raw, inner_raw, pairs = [], [], {}
+            for (ln, vn), node in self.split_pairs(stmts, lists, (plan["iv"], plan["jv"])).items():
+                elem = self.ty(node.target).elem
+                cn = self.tmp()
+                L, V = _id("v_", ln), _id("v_", vn)
+                xv = f"{L}->d[{V}]" if verified and (ln, vn) in verified else f"*xat({L}, {V}, {self.loc(node)})"
+                if vn == plan["iv"]:
+                    outer_raw.append(_Raw(f"{self.ctype(elem)} {cn} = {guard} ? {self.slot(elem, xv)} : NULL;"))
+                else:
+                    inner_raw.append(_Raw(f"{self.ctype(elem)} {cn} = {self.slot(elem, xv)};"))
+                self.idx_cache[(ln, vn)] = cn
+                pairs[(ln, vn)] = cn
+            return outer_raw, inner_raw, set(pairs)
+
+        old = (self.no_split, self.in_fn)
+        self.no_split, self.in_fn = True, True
+        try:
+            # static, not stack: a 32 KiB frame is stack-probed on every call (measured 1.11x vs 0.97x C); the nest
+            # makes no calls, so the function never re-enters. +4: rows not 4 KiB apart.
+            body = list(prolog) + [f"  static double {buf}[{max(len(arrays), 1)}][XSPLIT_MAX + 4];",
+                                   f"  int64_t {tk} = 0, {ts} = {vI};",
+                                   "  int64_t fsq = 0, fdv = 0;"]
+            gathers = [s for s in plan["prefix"] if plan["kind"][s.name] == "g"]
+            stores = [_Raw(f"{slot[n]}[{tk}] = {_id('v_', n)};") for n in plan["arr_g"]]
+            out_a, in_a, checked_a = caches(gathers)
+            pre_a = [_Raw(f"if ({tk} == XSPLIT_MAX) return 1;")] + in_a
+            body += self.stmt(nest(pre_a + gathers + stores + [_Raw(f"{tk}++;"), inc_j], out_a), "  ")
+            self.idx_cache = {}
+            # pass B: flat, vectorisable; failures checked once after the loop (no xfail inside: it blocks SIMD)
+            body += [f"  {vI} = {ts};", f"  for (int64_t k = 0; k < {tk}; k++) {{"]
+            body += [f"    double {_id('v_', n)} = {slot[n]}[k];" for n in plan["comp_in"]]
+            for s in plan["prefix"]:
+                if plan["kind"][s.name] == "c":
+                    pre: list[str] = []
+                    c = self.split_vec(s.value, pre)
+                    body += ["    " + p for p in pre] + [f"    double {_id('v_', s.name)} = {c};"]
+            body += [f"    {slot[n]}[k] = {_id('v_', n)};" for n in plan["arr_c"]]
+            body += ["  }", f"  if (fsq) xfail(51, {l_sq});", f"  if (fdv) xfail(31, {l_dv});",
+                     f"  {tk} = 0;"]
+            rest_names = _idents(plan["rest"])
+            reads = [replace(s, value=_SplitRead(f"{slot[s.name]}[{tk}]")) for s in plan["prefix"]
+                     if s.name in rest_names]
+            out_c, in_c, _ = caches(list(plan["rest"]), checked_a)
+            body += self.stmt(nest(reads + in_c + list(plan["rest"]) + [_Raw(f"{tk}++;"), inc_j], out_c), "  ")
+            self.idx_cache = {}
+            body += epilog + ["  return 0;"]
+            fn = f"xnest{sid}"
+            self.helpers.append("#if XSPLIT\n" + f"XHOT static int {fn}({', '.join(params) or 'void'}) {{\n" +
+                                "\n".join(body) + "\n}\n#endif")
+            self.in_fn = old[1]
+            out = ["#if XSPLIT", f"{I}if ({fn}({', '.join(args)}))", "#endif", f"{I}{{"]
+            out += self.stmt(st, I + "  ")
+            out += [f"{I}}}"]
+        finally:
+            self.no_split, self.in_fn = old
+            self.idx_cache = {}
+        return out
+
+    def split_pairs(self, stmts: list, lists: set[str], loopvars: tuple[str, str]) -> dict:
+        """`L[v]` (L in lists, v a loop variable, record items) evaluated unconditionally by the top-level statements:
+        not inside if/while/for bodies, trailing ifs, or the right side of and/or."""
+        found: dict = {}
+
+        def visit(n) -> None:
+            if isinstance(n, (IfStmt, WhileStmt, ForStmt, TrailingIfStmt)) or n is None:
+                return
+            if isinstance(n, BinaryOp) and n.op in ("and", "or"):
+                visit(n.left)
+                return
+            if isinstance(n, IndexExpr) and isinstance(n.target, Ident) and isinstance(n.index, Ident) \
+                    and n.target.name in lists and n.index.name in loopvars:
+                t = self.ty(n.target)
+                if t.kind == "List" and t.elem is not None and t.elem.kind == "Record":
+                    found.setdefault((n.target.name, n.index.name), n)
+            fields = getattr(n, "__dataclass_fields__", None)
+            if fields:
+                for f in fields:
+                    if f != "span":
+                        v = getattr(n, f)
+                        for x in (v if isinstance(v, list) else [v]):
+                            visit(x)
+
+        for st in stmts:
+            visit(st)
+        return found
 
     def unbox_store(self, elem: Ty, c: str) -> str:
         if elem.kind in ("Int", "Bool", "Float"):
