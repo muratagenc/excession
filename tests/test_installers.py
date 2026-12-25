@@ -77,10 +77,10 @@ class InstallerAndPackagingTests(unittest.TestCase):
         release_yml = ROOT / ".github" / "workflows" / "release.yml"
         rel_txt = release_yml.read_text(encoding="utf-8")
         self.assertNotIn("macos-13", rel_txt, "must not use retired macos-13 runner")
+        # macOS/Windows builds are PAUSED (owner, 2026-12-25): Linux only until core language + stdlib are done.
+        self.assertIn("PAUSED (Murat 2026-12-25)", rel_txt)
         for needle in (
-            "macos-15-intel",
             "ubuntu-24.04-arm",
-            "build-windows-arm64",
             "SHA256SUMS.txt",
             "PyInstaller",
             "excession/__main__.py",
@@ -91,7 +91,8 @@ class InstallerAndPackagingTests(unittest.TestCase):
             self.assertIn(needle, rel_txt, f"release.yml missing {needle}")
 
         tests_yml = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
-        self.assertIn("macos-15-intel", tests_yml)
+        self.assertIn("ubuntu-24.04-arm", tests_yml)
+        self.assertIn("PAUSED (Murat 2026-12-25)", tests_yml)
         self.assertIn("ünicöde", tests_yml)
         self.assertNotIn("exc.ps1\" run", tests_yml)
 

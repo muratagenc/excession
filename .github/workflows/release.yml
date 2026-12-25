@@ -20,22 +20,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
+        include:  # PAUSED (Murat 2026-12-25): Linux only until the core language and stdlib are done; macOS/Windows return as their own milestone
           - target: linux-x86_64
             os: ubuntu-latest
             expected_arch: x86_64
           - target: linux-arm64
             os: ubuntu-24.04-arm
             expected_arch: arm64
-          - target: macos-arm64
-            os: macos-15
-            expected_arch: arm64
-          - target: macos-x86_64
-            os: macos-15-intel
-            expected_arch: x86_64
-          - target: windows-x64
-            os: windows-latest
-            expected_arch: x86_64
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -149,7 +140,8 @@ jobs:
 
   # Optional job: kept separate from required build-binaries so an unavailable windows-11-arm runner
   # on a fork/plan never fails or skips the release job (pure-Python wheel works on Windows ARM64).
-  build-windows-arm64:
+  build-windows-arm64:  # PAUSED (Murat 2026-12-25): Linux only until the core language and stdlib are done; macOS/Windows return as their own milestone
+    if: false
     name: Build standalone binary (windows-arm64, optional)
     runs-on: windows-11-arm
     continue-on-error: true
@@ -273,7 +265,7 @@ jobs:
 
   release:
     name: Validate artifacts, generate SHA256SUMS.txt, and publish Release
-    needs: [build-binaries, build-python-dist, build-windows-arm64]
+    needs: [build-binaries, build-python-dist]
     if: always() && needs.build-binaries.result == 'success' && needs.build-python-dist.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -296,12 +288,7 @@ jobs:
             "excession-linux-amd64.deb" \
             "excession-linux-arm64.deb" \
             "excession-linux-noarch.rpm" \
-            "excession-macos-arm64.tar.gz" \
-            "excession-macos-x86_64.tar.gz" \
-            "excession-macos-arm64.pkg" \
-            "excession-macos-x86_64.pkg" \
-            "excession-windows-x64.zip" \
-            "excession-windows-x64.msi"; do
+            ; do  # macOS/Windows assets PAUSED (Murat 2026-12-25): Linux only until the core language and stdlib are done; macOS/Windows return as their own milestone
             if [ ! -f "release-assets/${req}" ]; then
               echo "Missing required release artifact: ${req}" >&2
               exit 1

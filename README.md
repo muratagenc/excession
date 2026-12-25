@@ -22,13 +22,19 @@ by a team of AI models from four companies that debate every decision, with Mura
 
 ---
 
+## Platforms
+
+**Linux only for now** (x86_64 and ARM64), by owner decision on 2026-12-25: the core language and the standard
+library come first, and every change is tested on Linux. macOS and Windows builds and tests are paused and will
+return as their own milestone; until then the macOS and Windows downloads below stay at 0.1.1.
+
 ## Install
 
 Pick your system. Each way gives you the `exc` command. No admin rights are needed for the one-line installers.
 
 ### Windows 10/11 (x64 and ARM64)
 **Easiest:** download and double-click
-[excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.msi)
+[excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-x64.msi)
 (ARM64 PCs: the `windows-arm64` file in the table below). Then open a **new** PowerShell window.
 
 **Or, in PowerShell** (installs for your user only):
@@ -38,8 +44,8 @@ irm https://raw.githubusercontent.com/muratagenc/excession/main/install.ps1 | ie
 
 ### macOS (Apple Silicon and Intel)
 **Easiest:** download and double-click the `.pkg` for your Mac:
-[Apple Silicon (M1-M4)](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.pkg) ·
-[Intel](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.pkg).
+[Apple Silicon (M1-M4)](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-arm64.pkg) ·
+[Intel](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-x86_64.pkg).
 If macOS says the developer cannot be verified: right-click the file and choose "Open".
 
 **Or, in Terminal:**
@@ -93,10 +99,10 @@ SmartScreen/Gatekeeper prompt; see [INSTALL.md](INSTALL.md#4-standalone-binaries
 
 | System | Download |
 |---|---|
-| **Windows** x64 | [excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-x64.zip) |
-| **Windows** ARM64 | [excession-windows-arm64.msi](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-arm64.msi) · [.zip](https://github.com/muratagenc/excession/releases/latest/download/excession-windows-arm64.zip) *(if absent: pip below)* |
-| **macOS** Apple Silicon | [excession-macos-arm64.pkg](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-arm64.tar.gz) |
-| **macOS** Intel | [excession-macos-x86_64.pkg](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-macos-x86_64.tar.gz) |
+| **Windows** x64 | [excession-windows-x64.msi](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-x64.msi) (installer) · [.zip](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-x64.zip) |
+| **Windows** ARM64 | [excession-windows-arm64.msi](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-arm64.msi) · [.zip](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-windows-arm64.zip) *(if absent: pip below)* |
+| **macOS** Apple Silicon | [excession-macos-arm64.pkg](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-arm64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-arm64.tar.gz) |
+| **macOS** Intel | [excession-macos-x86_64.pkg](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-x86_64.pkg) · [.tar.gz](https://github.com/muratagenc/excession/releases/download/v0.1.1/excession-macos-x86_64.tar.gz) |
 | **Linux** x86_64 | [excession-linux-amd64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-amd64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-x86_64.tar.gz) |
 | **Linux** ARM64 | [excession-linux-arm64.deb](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.deb) · [excession-linux-noarch.rpm](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-noarch.rpm) · [.tar.gz](https://github.com/muratagenc/excession/releases/latest/download/excession-linux-arm64.tar.gz) |
 | **pip** (any OS, Python 3.10+) | `pip install excession` *(coming later: store packages wait until Excession is ready)* |
