@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """D-017 gate: the toolchain imports only the Python 3.10 standard library."""
 import ast
 import sys

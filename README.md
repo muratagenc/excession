@@ -1,11 +1,11 @@
 # Excession
 
 [![tests](https://github.com/muratagenc/excession/actions/workflows/tests.yml/badge.svg)](https://github.com/muratagenc/excession/actions/workflows/tests.yml)
-![version](https://img.shields.io/badge/version-0.2.0-blue)
+![version](https://img.shields.io/badge/version-0.2.1-blue)
 ![python](https://img.shields.io/badge/runs%20on-Python%203.10%2B-informational)
-![license](https://img.shields.io/badge/license-Apache--2.0-green)
+![license](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-green)
 
-Created by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)) — creator, owner and lead designer.
+Created by **Murat Ahmet Genc** ([@muratagenc](https://github.com/muratagenc)) — creator, owner and lead designer.
 
 *Excession was briefly called "gencai" (Dec 7-14, 2026); the name is Excession again (rename-4). See [RENAME.md](RENAME.md).*
 
@@ -13,7 +13,7 @@ Created by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)) — 
 treats money, percentages and units as real values instead of plain numbers.** It is designed and built in the open
 by a team of AI models from four companies that debate every decision, with Murat making the final call.
 
-> **Status: 0.2.0, an early working version.** Excession is a **compiled language**: `exc hello.exc` compiles your
+> **Status: 0.2.1, an early working version.** Excession is a **compiled language**: `exc hello.exc` compiles your
 > program to native machine code (through C, with the C compiler already on your system) and runs it; `exc build`
 > writes the executable. Features not compiled natively yet (money, units, Python modules other than `math`) still
 > run on the bootstrap compiler, shown by `--verbose`. Speed is only claimed where measured on the public
@@ -293,5 +293,9 @@ python3 -m unittest discover -s tests -t .
 
 ## Author and license
 
-Created and owned by **Murat A. Genc** (see [AUTHORS.md](AUTHORS.md)).
-Copyright 2026 Murat A. Genc. Licensed under Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+Created and owned by **Murat Ahmet Genc** (see [AUTHORS.md](AUTHORS.md)).
+Copyright 2026 Murat Ahmet Genc. Licensed under Apache-2.0 with the LLVM exception (SPDX `Apache-2.0 WITH LLVM-exception`,
+the license Swift and LLVM use; [LICENSE](LICENSE), [NOTICE](NOTICE)). Programs you compile with Excession are yours:
+you may ship them without Excession's notice or license text.
+
+Contact: Murat Ahmet Genc, muratagenc@gmail.com. Security reports: see [SECURITY.md](SECURITY.md).

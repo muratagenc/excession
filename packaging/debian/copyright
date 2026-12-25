@@ -1,11 +1,11 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: excession
-Upstream-Contact: Murat A. Genc <11024858+muratagenc@users.noreply.github.com>
+Upstream-Contact: Murat Ahmet Genc <muratagenc@gmail.com>
 Source: https://github.com/muratagenc/excession
 
 Files: *
-Copyright: 2026 Murat A. Genc
-License: Apache-2.0
+Copyright: 2026 Murat Ahmet Genc
+License: Apache-2.0 WITH LLVM-exception
  Licensed under the Apache License, Version 2.0 (the "License"); you may not use
  this file except in compliance with the License. You may obtain a copy at
  https://www.apache.org/licenses/LICENSE-2.0 .

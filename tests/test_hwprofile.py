@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Tests for cross-platform hardware detection (`excession/hwprofile.py` and `exc hw`, D-019)."""
 from __future__ import annotations
 

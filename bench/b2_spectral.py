@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # B2 spectral-norm CPython reference: same algorithm, same loop shape as b2_spectral.exc.
 def eval_a(fi, fj):
     s = fi + fj

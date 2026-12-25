@@ -1,4 +1,4 @@
-/* Copyright 2026 Murat A. Genc. Apache-2.0.
+/* Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
    B3 binary-trees, plain idiomatic C reference (native-1, D-055): same algorithm as bench/b3_binary_trees.exc,
    malloc/free per node. Compile with -DPOOL for the pool-allocator control (a bump pool reset per tree, the
    technique the fastest Benchmarks Game C entries use via APR pools). Usage: b3_binary_trees [max_depth]. */

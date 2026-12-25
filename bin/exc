@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Repo launcher for excession 0.1 (`bin/exc run|check|explain|hw`, or `bin/exc FILE.exc`).
 
 Lives in bin/ because the repo root already holds the `excession/` package folder.

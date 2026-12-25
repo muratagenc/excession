@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 import os
 
 # D-051: the suite never reads or writes the user's compile cache (subprocesses inherit this);

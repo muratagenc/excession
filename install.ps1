@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # excession 0.1 installer for Windows 10/11 (x64 and ARM64, no admin rights needed).
 #
 # Run from a clone:
@@ -180,7 +180,7 @@ try {
     if ($needsUtf8Cp) {
         $excCmd = @"
 @echo off
-rem Copyright 2026 Murat A. Genc. Apache-2.0.
+rem Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 rem Managed by excession install.ps1
 setlocal
 for /f "tokens=2 delims=:" %%A in ('chcp 2^>nul') do set "_EXC_CP=%%A"
@@ -206,7 +206,7 @@ exit /b %_EXC_RC%
     } else {
         $excCmd = @"
 @echo off
-rem Copyright 2026 Murat A. Genc. Apache-2.0.
+rem Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 rem Managed by excession install.ps1
 setlocal
 if exist "$cmdPyExe" goto :_exc_run

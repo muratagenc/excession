@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # One-time, idempotent publishing setup. Dry-run performs no external or filesystem side effects.
 set -euo pipefail
 umask 077

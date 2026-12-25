@@ -1,4 +1,9 @@
 excession
-Copyright 2026 Murat A. Genc
+Copyright 2026 Murat Ahmet Genc <muratagenc@gmail.com>
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+This product is licensed under the Apache License, Version 2.0, with the LLVM
+Exceptions (SPDX: Apache-2.0 WITH LLVM-exception); see LICENSE.
+
+Programs you compile with Excession may contain small parts of Excession's
+runtime. Under the LLVM exception you may distribute those compiled programs
+without including this notice or the license text.

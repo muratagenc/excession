@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Unit tests for codegen, runtime value semantics (D-033), money invariants, and source-mapped errors."""
 from __future__ import annotations
 

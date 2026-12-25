@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Every example in examples/ must print exactly its *.expected.txt (owner order 2026-12-24, D-063):
 - through the CLI on the bootstrap path (`--backend=python`) and the normal way (`exc FILE.exc`, native when it can);
 - compiled natively at -O0, -O2 and -O3 wherever the native back end supports the example: same exit code and the

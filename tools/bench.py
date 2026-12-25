@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """perf-1 benchmark runner (D-050): excession vs CPython reference, paired process runs, 95% bootstrap CI.
 
 Usage: python3 tools/bench.py --vs-c [--runs 7]   (native-1: Excession native vs C, tools/bench_vs_c.py)

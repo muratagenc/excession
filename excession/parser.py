@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Recursive-descent parser for excession 0.1 over the lossless token stream (D-024, SPEC §8)."""
 from __future__ import annotations
 

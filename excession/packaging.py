@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Release-metadata rendering and native-package helpers (D-046, D-047).
 
 Python 3.10+ standard library only. This module never publishes anything and
@@ -24,8 +24,8 @@ from pathlib import Path
 from excession import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
-MAINTAINER_NAME = "Murat A. Genc"
-MAINTAINER_EMAIL = "11024858+muratagenc@users.noreply.github.com"
+MAINTAINER_NAME = "Murat Ahmet Genc"
+MAINTAINER_EMAIL = "muratagenc@gmail.com"
 MAINTAINER = f"{MAINTAINER_NAME} <{MAINTAINER_EMAIL}>"
 VERSION_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 TEMPLATE_FILES = (
@@ -179,7 +179,7 @@ def _copy_python_payload(stage: Path, package: str, root: Path = ROOT) -> None:
     launcher = bin_dir / "exc"
     launcher.write_text(
         "#!/bin/sh\n"
-        "# Copyright 2026 Murat A. Genc. Apache-2.0.\n"
+        "# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.\n"
         "PYTHONPATH=\"/usr/lib/excession${PYTHONPATH:+:$PYTHONPATH}\"\n"
         "export PYTHONPATH\n"
         "exec /usr/bin/python3 -m excession \"$@\"\n",

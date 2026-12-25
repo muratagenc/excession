@@ -1,8 +1,8 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 FROM python:3.12-slim
 LABEL org.opencontainers.image.title="excession" \
-      org.opencontainers.image.authors="Murat A. Genc" \
-      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.authors="Murat Ahmet Genc" \
+      org.opencontainers.image.licenses="Apache-2.0 WITH LLVM-exception" \
       org.opencontainers.image.source="https://github.com/muratagenc/excession"
 WORKDIR /opt/excession
 COPY excession ./excession

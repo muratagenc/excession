@@ -1,4 +1,4 @@
-/* Copyright 2026 Murat A. Genc. Apache-2.0.
+/* Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
    B2 spectral-norm, plain idiomatic C reference (native-1, D-055): same algorithm as bench/b2_spectral.exc.
    Usage: b2_spectral [n]  (default 100). Written for this project, not copied. */
 #include <stdio.h>

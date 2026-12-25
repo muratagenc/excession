@@ -1,7 +1,17 @@
 # Excession changelog
 
-Excession is created and owned by Murat A. Genc (@muratagenc), its lead designer. Speed numbers here are only those
+Excession is created and owned by Murat Ahmet Genc (@muratagenc, muratagenc@gmail.com), its lead designer. Speed numbers here are only those
 in SCORECARD.md §6.
+
+## 0.2.1 (2026-12-25)
+
+Licensing and contact release; the language and compiler are unchanged from 0.2.0.
+- License is now **Apache-2.0 WITH LLVM-exception** (the license Swift and LLVM use; owner decision 2026-12-25).
+  Same Apache-2.0 terms and patent grant, plus the LLVM exception: programs you compile with Excession may contain
+  small parts of its runtime, and you may ship them without Excession's notice or license text.
+- Owner name is written in full, Murat Ahmet Genc, with the contact address muratagenc@gmail.com in AUTHORS, NOTICE,
+  README, package metadata (pyproject, .deb/.rpm maintainer, Debian copyright, snap) and the new SECURITY.md.
+- CONTRIBUTING: contributions come in under the project license (inbound = outbound).
 
 ## 0.2.0 (2026-12-25)
 

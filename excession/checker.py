@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Static checker and intra-file monomorphic inference for excession 0.1 (D-036, D-040).
 
 All level-0 diagnostic messages avoid level-1+ vocabulary (SPEC §7: no "type",

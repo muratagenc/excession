@@ -1,5 +1,5 @@
 @echo off
-rem Copyright 2026 Murat A. Genc. Apache-2.0.
+rem Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 rem Windows launcher for excession 0.1 (exc.cmd run / check / explain / hw).
 setlocal
 set "EXCESSION_ROOT=%~dp0.."

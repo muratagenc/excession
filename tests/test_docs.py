@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Executable-doc and decision-mandate gates (D-016, Murat 2026-12-02):
 - No open/pending/needs-Murat markers in public docs.
 - Every D-NNN has Decision, Why, Status: decided; mandated decisions have a Switch rule.

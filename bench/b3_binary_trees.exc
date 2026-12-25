@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # B3 binary-trees (Benchmarks Game algorithm), max depth 12. A tree is a recursive record; a leaf has no kids.
 record Node
     kids: List[Node]

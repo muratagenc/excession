@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # excession 0.1 installer for Linux and macOS (any CPU, Python 3.10+ stdlib only).
 #
 # Run from a clone:
@@ -183,7 +183,7 @@ Q_PY="$(sh_quote "$PY")"
 rm -f "${BIN_DIR}/exc"
 cat > "${BIN_DIR}/exc" <<EOF
 #!/bin/sh
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # Managed by excession install.sh
 set -eu
 EXC_DATA_DIR=${Q_DATA_DIR}

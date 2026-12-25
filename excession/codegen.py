@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Direct Python `ast.Module` code generator for excession 0.1 (D-041).
 
 Attaches original `.exc` line/column numbers to every emitted Python AST node

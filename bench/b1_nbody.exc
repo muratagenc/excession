@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # B1 n-body (Benchmarks Game algorithm), 20 000 steps. Constants written out (0.1 has no exponent literals). sqrt comes from Python's math module (interop call).
 use python "math"
 

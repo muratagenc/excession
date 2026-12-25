@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """D-052 publish-1: store publishing workflow, stable download names, snap recipe (stdlib only)."""
 import importlib.util
 import os

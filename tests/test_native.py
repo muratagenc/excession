@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """native-1 (D-055): the native back end gives byte-identical results to the bootstrap path.
 
 Every example, benchmark and SPEC golden program that is in the native subset runs on both paths; examples and

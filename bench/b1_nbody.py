@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # B1 n-body CPython reference: same algorithm and float operation order as b1_nbody.exc.
 import math
 

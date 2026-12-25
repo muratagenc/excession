@@ -1,4 +1,4 @@
-/* Copyright 2026 Murat A. Genc. Apache-2.0.
+/* Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
    B1 n-body, plain idiomatic C reference (native-1, D-055): same algorithm and operation order as
    bench/b1_nbody.exc. Usage: b1_nbody [steps]  (default 20000). Written for this project, not copied. */
 #include <math.h>

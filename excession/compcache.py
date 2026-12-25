@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Compile cache for `exc run` (perf-1, D-051): skip lex/parse/check/codegen when nothing changed.
 
 What is stored: `marshal` bytes of the compiled Python code object of a program that passed every check.

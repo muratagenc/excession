@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Structured diagnostics, plain-English rendering, NDJSON output, and error catalog (D-012, D-025).
 
 One data model drives CLI text output, `exc check --format=json` (one JSON object per line),

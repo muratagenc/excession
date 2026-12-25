@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Tests for `exc tune` and excession settings (D-049, brief hw-tune-1)."""
 from __future__ import annotations
 

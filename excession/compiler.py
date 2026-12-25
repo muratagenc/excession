@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """excession 0.1 compiler pipeline: lex -> parse -> check -> Python AST -> execute."""
 from __future__ import annotations
 

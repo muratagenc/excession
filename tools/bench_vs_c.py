@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """native-1 (D-055): Excession native vs C on B1-B4 (`python3 tools/bench.py --vs-c`).
 
 Rules (D-055): same algorithm (bench/c/*.c), same machine, scaled inputs so a C run takes ~0.1-2 s, outputs

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Strict YAML check (D-017, D-052).
 
 Local stdlib-only runs may lack PyYAML; then the check is skipped and says so. CI passes `--require`

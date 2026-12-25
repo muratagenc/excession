@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """D-051 compile cache: one miss test per key part, corrupt/unsafe fallbacks, identical output cold/warm/off."""
 import importlib.util
 import os

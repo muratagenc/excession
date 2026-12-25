@@ -2,4 +2,4 @@ excession (@VERSION@-0ubuntu1~ppa1) noble; urgency=medium
 
   * excession @VERSION@ source upload for the muratagenc/excession PPA.
 
- -- Murat A. Genc <11024858+muratagenc@users.noreply.github.com>  @DATE_RFC2822@
+ -- Murat Ahmet Genc <muratagenc@gmail.com>  @DATE_RFC2822@

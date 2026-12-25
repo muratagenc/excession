@@ -2,7 +2,7 @@
 
 These are given to every member on every turn (the working copy is `.debating.md`).
 
-## Decision mandate (Murat A. Genc)
+## Decision mandate (Murat Ahmet Genc)
 > "Force the team to make a decision, no rejection, outcome is the most important goal."
 
 1. **Every debate ends with a decision.** "Open", "pending" or "until we have data" are not outcomes. If evidence

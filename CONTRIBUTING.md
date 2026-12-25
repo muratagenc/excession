@@ -1,6 +1,9 @@
 # Contributing to Excession
 
-Excession is created and owned by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)) and licensed under **Apache-2.0** ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+Excession is created and owned by **Murat Ahmet Genc** ([@muratagenc](https://github.com/muratagenc)) and licensed under **Apache-2.0 WITH LLVM-exception** ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+
+**Inbound = outbound:** anything you contribute (issues with code, patches, EEPs, examples) is licensed under the
+project license, Apache-2.0 WITH LLVM-exception, with no separate agreement. Contact: muratagenc@gmail.com.
 
 ## Current phase (`0.1` — pre-launch, D-029)
 
@@ -25,7 +28,7 @@ python3 -I -m unittest discover -s tests -t . -v
 
 ## Standards for changes
 
-1. Every new source file starts with `# Copyright 2026 Murat A. Genc. Apache-2.0.`
+1. Every new source file starts with `# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.`
 2. Language changes follow the D-035 feature-admission rule (VISION item, evidence, `SPEC.md` golden pairs, error codes + fixes, Cognitive Dimensions note, "not in this release" update).
 3. All `tests/` must pass, including `test_spec_golden.py`, `test_seeded_errors.py`, `test_docs.py`, `test_claims.py`, and `test_stdlib_only.py`.
 4. Read [RULES.md](RULES.md) and [GOVERNANCE.md](GOVERNANCE.md) for the full process.

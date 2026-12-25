@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # Builds standalone single-file binaries, pure-Python wheel + sdist, and SHA256SUMS.txt.
 # Tag pushes (v*) publish a GitHub Release; manual workflow_dispatch runs a build + smoke-test
 # dry run and uploads the verified release-assets bundle as a workflow artifact without publishing.

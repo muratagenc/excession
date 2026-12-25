@@ -1,7 +1,7 @@
 # The Excession debate team
 
 Excession is designed and built by a team of AI models that argue every step before anything is written.
-The creator and owner, **Murat A. Genc**, sets the goals and has the final say. Claude Code runs each session
+The creator and owner, **Murat Ahmet Genc**, sets the goals and has the final say. Claude Code runs each session
 for Murat and reviews every build before it is published here.
 
 ## Members and roles

@@ -1,15 +1,15 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 name: excession
 base: core24
 version: '@VERSION@'
 summary: excession programming language toolchain
 description: |
   Statically checked language with exact decimal money, friendly diagnostics,
-  Python interop, and hardware profiling. Copyright 2026 Murat A. Genc.
+  Python interop, and hardware profiling. Copyright 2026 Murat Ahmet Genc.
 grade: stable
 confinement: strict
-license: Apache-2.0
-contact: 11024858+muratagenc@users.noreply.github.com
+license: Apache-2.0 WITH LLVM-exception
+contact: muratagenc@gmail.com
 issues: https://github.com/muratagenc/excession/issues
 source-code: https://github.com/muratagenc/excession
 # D-052: core24 needs platforms: (architectures: is core22 syntax). Built natively per arch in publish.yml.

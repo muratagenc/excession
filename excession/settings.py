@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """excession's own settings (D-049): read-only loader used by the runtime and by `exc tune`.
 
 Files live in the excession config folder (same folder as hw.json):

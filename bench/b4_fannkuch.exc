@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # B4 fannkuch-redux (Benchmarks Game algorithm, counting permutations in rotation order), n = 9.
 # 0.1 has no `break`, so loop exits use a `going` flag.
 let n = 9

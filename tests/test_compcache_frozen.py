@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Standalone binaries have no .py sources: the compile-cache fingerprint must still work (0.1.1 release fix)."""
 import unittest
 from pathlib import Path

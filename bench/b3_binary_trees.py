@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # B3 binary-trees CPython reference: same algorithm as b3_binary_trees.exc (node = object with a kids list).
 
 

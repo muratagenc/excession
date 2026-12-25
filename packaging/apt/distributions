@@ -5,5 +5,5 @@ Suite: stable
 Codename: stable
 Architectures: amd64 arm64 all
 Components: main
-Description: excession packages by Murat A. Genc
+Description: excession packages by Murat Ahmet Genc
 SignWith: no

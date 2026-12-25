@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Exact IEEE decimal128 Money, Qty, and Duration primitives (D-008, D-018).
 
 Rule 2 note: this module is generic and self-contained (Python 3.10+ stdlib only).

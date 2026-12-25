@@ -2,8 +2,8 @@
   "version": "@VERSION@",
   "description": "Statically checked language with exact money and friendly errors",
   "homepage": "https://github.com/muratagenc/excession",
-  "license": "Apache-2.0",
-  "notes": "Copyright 2026 Murat A. Genc. Run 'excession --version' and 'exc hw' after installation.",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "notes": "Copyright 2026 Murat Ahmet Genc. Run 'excession --version' and 'exc hw' after installation.",
   "architecture": {
     "64bit": {
       "url": "https://github.com/muratagenc/excession/releases/download/v@VERSION@/excession-windows-x64.zip",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # Run the full exc test suite (gov-1 ruling E, D-053). Prints the test count; exits non-zero on any
 # failure or error, or when no tests ran. Run from the project root (or any folder holding tests/).
 set -uo pipefail

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Speed gate, first version (native-1, D-055; owner rule "always faster than C").
 
 Compares a fresh `tools/bench.py --vs-c` result with the committed baseline (bench/baseline-vs-c.json).

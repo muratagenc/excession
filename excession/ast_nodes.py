@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """AST nodes with token-index spans for excession 0.1 (D-024).
 
 Every node records `start_tok` and `end_tok` (indices into `TokenStream.tokens`)

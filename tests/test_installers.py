@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Packaging, installer, release-workflow, and metadata tests (Step 1b, D-044)."""
 from __future__ import annotations
 
@@ -36,9 +36,9 @@ class InstallerAndPackagingTests(unittest.TestCase):
             proj = data["project"]
             self.assertEqual(proj["name"], "excession")
             self.assertEqual(proj["requires-python"], ">=3.10")
-            self.assertEqual(proj["license"], "Apache-2.0")
+            self.assertEqual(proj["license"], "Apache-2.0 WITH LLVM-exception")
             self.assertEqual(proj["license-files"], ["LICENSE", "NOTICE", "AUTHORS.md"])
-            self.assertEqual(proj["authors"], [{"name": "Murat A. Genc"}])
+            self.assertEqual(proj["authors"], [{"name": "Murat Ahmet Genc", "email": "muratagenc@gmail.com"}])
             self.assertEqual(proj["dependencies"], [])
             self.assertEqual(proj["scripts"]["exc"], "excession.__main__:main")
             self.assertNotIn("excession", proj["scripts"])
@@ -47,9 +47,9 @@ class InstallerAndPackagingTests(unittest.TestCase):
             self.assertIn('build-backend = "setuptools.build_meta"', raw)
             self.assertIn('name = "excession"', raw)
             self.assertIn('requires-python = ">=3.10"', raw)
-            self.assertIn('license = "Apache-2.0"', raw)
+            self.assertIn('license = "Apache-2.0 WITH LLVM-exception"', raw)
             self.assertIn('license-files = ["LICENSE", "NOTICE", "AUTHORS.md"]', raw)
-            self.assertIn('name = "Murat A. Genc"', raw)
+            self.assertIn('name = "Murat Ahmet Genc", email = "muratagenc@gmail.com"', raw)
             self.assertIn("dependencies = []", raw)
             self.assertIn('exc = "excession.__main__:main"', raw)
 
@@ -68,7 +68,7 @@ class InstallerAndPackagingTests(unittest.TestCase):
             self.assertTrue((ROOT / rel).exists(), f"missing required Step 1b file: {rel}")
 
         install_md = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
-        for needle in ("Murat A. Genc", "SHA256SUMS.txt", "SmartScreen", "Gatekeeper", "exc hw", "uninstall"):
+        for needle in ("Murat Ahmet Genc", "SHA256SUMS.txt", "SmartScreen", "Gatekeeper", "exc hw", "uninstall"):
             self.assertIn(needle, install_md, f"INSTALL.md must document {needle}")
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

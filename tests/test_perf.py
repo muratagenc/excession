@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """perf-1 (D-050): typed lowering keeps behaviour; benchstats; bench --quick."""
 import ast
 import subprocess
@@ -203,4 +203,4 @@ class VersionSourceTest(unittest.TestCase):
         self.assertIsNone(re.search(r'(?m)^version\s*=\s*"', raw), "pyproject.toml hard-codes a version")
         self.assertRegex(raw, r'(?m)^dynamic = \["version"\]')
         self.assertRegex(raw, r'(?m)^version = \{attr = "excession\.__version__"\}$')
-        self.assertEqual(__version__, "0.2.0")
+        self.assertEqual(__version__, "0.2.1")

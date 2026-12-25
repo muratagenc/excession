@@ -1,6 +1,6 @@
 # Packaging sources
 
-Excession is created and owned by **Murat A. Genc**. Copyright 2026 Murat A. Genc; Apache-2.0.
+Excession is created and owned by **Murat Ahmet Genc**. Copyright 2026 Murat Ahmet Genc; Apache-2.0 WITH LLVM-exception.
 
 These files are **build definitions, not published packages**. `python3 -m excession.packaging render DIR`
 renders every versioned manifest from `excession/__init__.py` (D-046). Hashes in test renders are deliberately

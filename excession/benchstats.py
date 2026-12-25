@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Benchmark statistics, stdlib only (perf-1, D-050).
 
 Protocol after Kalibera & Jones, "Rigorous Benchmarking in Reasonable Time", ISMM 2013,

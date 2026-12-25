@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """native-2 (D-057, D-058): cheaper exact float checks, no region marks in loops that cannot allocate, and the
 familiar gcc flags on `exc` / `exc build`. Results stay byte-identical with the bootstrap path."""
 from __future__ import annotations

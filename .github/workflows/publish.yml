@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # D-052: publishes a finished GitHub release to PyPI (trusted publishing, OIDC, no token) and the Snap Store.
 # Trigger: workflow_run on release.yml, because a release created with GITHUB_TOKEN never fires
 # `on: release`. Not a reusable workflow: PyPI trusted publishing checks this top-level file name (publish.yml).

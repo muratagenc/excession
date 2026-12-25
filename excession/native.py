@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """native-1 (D-055): compile Excession to a native executable and run it.
 
 `exc FILE.exc` = compile (cached) + run the native program. The bootstrap (Python-hosted) path runs only a program

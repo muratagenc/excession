@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """rename-4 gate (2026-12-14): the dropped name "gencai" / `.gai` may appear only in history files."""
 from __future__ import annotations
 

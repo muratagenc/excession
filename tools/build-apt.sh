@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # Build and sign an apt-ftparchive repository from release .deb files. No network operation here.
 set -euo pipefail
 [ "$#" -eq 2 ] || { echo "usage: $0 DEB_DIRECTORY OUTPUT_SITE" >&2; exit 2; }

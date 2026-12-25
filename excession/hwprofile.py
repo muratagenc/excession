@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Cross-platform hardware profiler (`exc hw`, D-019).
 
 Self-contained Python 3.10+ standard-library module (D-017).

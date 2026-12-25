@@ -1,12 +1,12 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
-# Maintainer: Murat A. Genc <11024858+muratagenc@users.noreply.github.com>
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
+# Maintainer: Murat Ahmet Genc <muratagenc@gmail.com>
 pkgname=excession
 pkgver=@VERSION@
 pkgrel=1
 pkgdesc='Statically checked language with exact money and friendly errors'
 arch=('any')
 url='https://github.com/muratagenc/excession'
-license=('Apache-2.0')
+license=('Apache-2.0 WITH LLVM-exception')
 depends=('python>=3.10')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/muratagenc/excession/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('@SOURCE_SHA256@')

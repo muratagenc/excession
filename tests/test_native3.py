@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """native-3 (D-060, D-061): loop split + runtime CPU dispatch.
 
 A nest of the restricted D-060 form computes its pure float prefix for all iterations first (a vectorisable pass in a

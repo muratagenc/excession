@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """tools/bench_vs_c.py output check (2026-12-25): C reference builds may contract to FMA in GNU mode even at -O2
 (GitHub's ubuntu runner did), so they are compared within 1e-9; Excession builds must match exactly."""
 import importlib.util

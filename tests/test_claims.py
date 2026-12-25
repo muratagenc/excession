@@ -1,6 +1,6 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """D-030 credibility gate: no unqualified speed/friendliness superlatives in public docs
-without a measured SCORECARD.md §6 row, honest status labels, and Murat A. Genc authorship."""
+without a measured SCORECARD.md §6 row, honest status labels, and Murat Ahmet Genc authorship."""
 import re
 import unittest
 from pathlib import Path
@@ -33,7 +33,7 @@ class ClaimsGate(unittest.TestCase):
 
     def test_readme_honest_labels_no_sharedlib_and_authorship(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("Murat A. Genc", readme)
+        self.assertIn("Murat Ahmet Genc", readme)
         self.assertIn("ROADMAP.md", readme)
         self.assertNotIn("Shared modules used", readme)
         for label in ("shipped", "in progress", "planned"):

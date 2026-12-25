@@ -1,6 +1,6 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 {
-  description = "Excession @VERSION@ by Murat A. Genc";
+  description = "Excession @VERSION@ by Murat Ahmet Genc";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   outputs = { self, nixpkgs }:
     let

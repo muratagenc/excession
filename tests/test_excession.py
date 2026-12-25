@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """CLI tests for `bin/exc` and `python3 -m excession` (run, check, check --format=json, explain)."""
 from __future__ import annotations
 

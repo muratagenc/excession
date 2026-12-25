@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """`exc tune` (D-049): check this computer's hardware/software and offer excession speed settings.
 
 Murat's rules, enforced here:

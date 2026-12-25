@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """hw-fix-1 (D-053): failing-first tests for the 8 fixes ordered by gov-1 ruling A."""
 from __future__ import annotations
 

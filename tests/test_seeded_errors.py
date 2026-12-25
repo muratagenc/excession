@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Seeded beginner-error scorecard tests (SCORECARD.md §2, D-012, D-025).
 
 Verifies S-01..S-10 plus 0.1 additions S-11 and S-14 for:

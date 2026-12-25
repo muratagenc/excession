@@ -1,6 +1,6 @@
 # Launchpad PPA source package
 
-Created by Murat A. Genc; Apache-2.0.
+Created by Murat Ahmet Genc; Apache-2.0 WITH LLVM-exception.
 
 Render `debian/changelog` and `debian/control` with the release version, then copy this
 `debian/` directory into the release source root. The remaining files here are static.

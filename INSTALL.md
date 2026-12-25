@@ -1,6 +1,6 @@
 # Installing Excession
 
-Created and owned by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)).
+Created and owned by **Murat Ahmet Genc** ([@muratagenc](https://github.com/muratagenc)).
 Excession `0.1` requires only **Python 3.10+ standard library** (zero `pip` dependencies, [D-017](decisions.md)), or a standalone single-file binary from GitHub Releases (no Python needed).
 
 ---

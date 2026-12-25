@@ -1,4 +1,4 @@
-/* Copyright 2026 Murat A. Genc. Apache-2.0.
+/* Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
    B4 fannkuch-redux, plain idiomatic C reference (native-1, D-055): same algorithm and permutation order as
    bench/b4_fannkuch.exc. Usage: b4_fannkuch [n]  (default 9). Written for this project, not copied.
    Elements are int64_t like Excession's Int (native-1 close-out, reports/native-1-b4.md): with 32-bit `int`

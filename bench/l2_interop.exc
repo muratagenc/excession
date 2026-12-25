@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # L2 interop: 200 000 calls into Python's math module, each result checked back into a excession Float.
 use python "math"
 var total = 0.0

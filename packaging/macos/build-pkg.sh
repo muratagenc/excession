@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # Usage: build-pkg.sh /path/to/standalone/exc OUTPUT.pkg
 set -eu
 [ "$#" -eq 2 ] || { echo "usage: $0 EXC OUTPUT.pkg" >&2; exit 2; }

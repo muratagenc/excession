@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # excession uninstaller for Linux and macOS.
 set -eu
 

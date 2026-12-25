@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 # B2 spectral-norm (Benchmarks Game algorithm), n = 100. Float counters because 0.1 has no Int->Float.
 fn eval_a(fi: Float, fj: Float) -> Float
     let s = fi + fj

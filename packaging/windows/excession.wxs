@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copyright 2026 Murat A. Genc. Apache-2.0. Build separately with -arch x64 and -arch arm64. -->
+<!-- Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception. Build separately with -arch x64 and -arch arm64. -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="excession" Manufacturer="Murat A. Genc" Version="@VERSION@"
+  <Package Name="excession" Manufacturer="Murat Ahmet Genc" Version="@VERSION@"
            UpgradeCode="1d9e9d1f-6db6-4a6d-9324-dabca387ed87" Compressed="yes" Scope="perMachine">
     <SummaryInformation Description="excession programming language toolchain" />
     <MajorUpgrade DowngradeErrorMessage="A newer exc version is already installed." />

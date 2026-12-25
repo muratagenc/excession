@@ -1,4 +1,4 @@
-/* Copyright 2026 Murat A. Genc. Apache-2.0.
+/* Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
    B2 spectral-norm hand ablation for native-3b (D-062): ROW-BLOCKED exact vectorization.
    Same algorithm and per-row float operation order as bench/c/b2_spectral.c: each out[i] is still
    acc = ((0 + a(i,0)v0) + a(i,1)v1) + ... in j order; we only compute 4 rows i..i+3 side by side

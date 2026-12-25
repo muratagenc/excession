@@ -1,6 +1,6 @@
 # Excession Roadmap
 
-Created and owned by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)).
+Created and owned by **Murat Ahmet Genc** ([@muratagenc](https://github.com/muratagenc)).
 Every phase below follows the debate-team decisions in [decisions.md](decisions.md) (`D-001`–`D-044`) and the
 measurement gates in [SCORECARD.md](SCORECARD.md).
 

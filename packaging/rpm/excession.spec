@@ -1,9 +1,9 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 Name:           excession
 Version:        @VERSION@
 Release:        1%{?dist}
 Summary:        excession programming language toolchain
-License:        Apache-2.0
+License:        Apache-2.0 WITH LLVM-exception
 URL:            https://github.com/muratagenc/excession
 Source0:        https://github.com/muratagenc/excession/archive/refs/tags/v%{version}.tar.gz
 Source1:        excession-rpm
@@ -49,5 +49,5 @@ PYTHONPATH=. python3 -m unittest discover -s tests -t .
 %{_datadir}/fish/vendor_completions.d/exc.fish
 
 %changelog
-* Thu Jan 01 2026 Murat A. Genc <11024858+muratagenc@users.noreply.github.com> - @VERSION@-1
+* Thu Jan 01 2026 Murat Ahmet Genc <muratagenc@gmail.com> - @VERSION@-1
 - Release @VERSION@; maintainer scripts do not run hardware probes.

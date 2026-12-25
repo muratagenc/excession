@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Executable-doc golden tests (D-016): runs every `since: 0.1` ```excession + ```expect pair in SPEC.md."""
 from __future__ import annotations
 

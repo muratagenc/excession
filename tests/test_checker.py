@@ -1,4 +1,4 @@
-# Copyright 2026 Murat A. Genc. Apache-2.0.
+# Copyright 2026 Murat Ahmet Genc. Apache-2.0 WITH LLVM-exception.
 """Unit tests for the excession 0.1 static checker and type inference (D-036, D-040)."""
 from __future__ import annotations
 
