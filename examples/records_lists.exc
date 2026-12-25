@@ -1,0 +1,22 @@
+# Records + lists: a small inventory with value semantics (copies never change the original)
+record Item
+    name: Str
+    qty: Int
+    price: Float
+
+var stock: List[Item] = []
+stock.append(Item(name: "bolt", qty: 120, price: 0.25))
+stock.append(Item(name: "nut", qty: 300, price: 0.1))
+stock.append(Item(name: "gear", qty: 8, price: 12.5))
+
+var total = 0.0
+for it in stock
+    total = total + it.price * 2.0
+    if it.qty < 10
+        print "low stock: {it.name} ({it.qty} left)"
+print "items: {stock.length()}"
+print "price of two of each: {total}"
+
+var copy = stock
+copy[0].qty = 0
+print "original bolt qty: {stock[0].qty}, copy: {copy[0].qty}"

@@ -1,0 +1,11 @@
+exit: 0
+5 words, 33 characters
+EXCESSION COMPILES TO NATIVE CODE
+excession compiles to native code
+mentions native: true
+longest word: Excession
+*
+**
+***
+****
+*****

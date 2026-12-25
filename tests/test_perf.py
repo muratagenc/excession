@@ -203,4 +203,4 @@ class VersionSourceTest(unittest.TestCase):
         self.assertIsNone(re.search(r'(?m)^version\s*=\s*"', raw), "pyproject.toml hard-codes a version")
         self.assertRegex(raw, r'(?m)^dynamic = \["version"\]')
         self.assertRegex(raw, r'(?m)^version = \{attr = "excession\.__version__"\}$')
-        self.assertEqual(__version__, "0.1.1")
+        self.assertEqual(__version__, "0.2.0")

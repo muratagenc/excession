@@ -1,0 +1,6 @@
+exit: 0
+day 40: susceptible 3461, infected 3115, recovered 3423
+day 80: susceptible 575, infected 215, recovered 9210
+day 120: susceptible 534, infected 7, recovered 9460
+day 160: susceptible 533, infected 0, recovered 9467
+peak: 3127 infected on day 41

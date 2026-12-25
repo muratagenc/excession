@@ -26,3 +26,4 @@ keys.txt
 # Encrypted private-key backup belongs outside the repo; never ignore the rule globally.
 signing-key.asc.gpg
 
+/versions/

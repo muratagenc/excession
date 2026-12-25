@@ -1,7 +1,7 @@
 # Excession
 
 [![tests](https://github.com/muratagenc/excession/actions/workflows/tests.yml/badge.svg)](https://github.com/muratagenc/excession/actions/workflows/tests.yml)
-![version](https://img.shields.io/badge/version-0.1-blue)
+![version](https://img.shields.io/badge/version-0.2.0-blue)
 ![python](https://img.shields.io/badge/runs%20on-Python%203.10%2B-informational)
 ![license](https://img.shields.io/badge/license-Apache--2.0-green)
 
@@ -13,12 +13,34 @@ Created by **Murat A. Genc** ([@muratagenc](https://github.com/muratagenc)) — 
 treats money, percentages and units as real values instead of plain numbers.** It is designed and built in the open
 by a team of AI models from four companies that debate every decision, with Murat making the final call.
 
-> **Status: 0.1, an early working version.** Excession is a **compiled language**: `exc hello.exc` compiles your
+> **Status: 0.2.0, an early working version.** Excession is a **compiled language**: `exc hello.exc` compiles your
 > program to native machine code (through C, with the C compiler already on your system) and runs it; `exc build`
 > writes the executable. Features not compiled natively yet (money, units, Python modules other than `math`) still
 > run on the bootstrap compiler, shown by `--verbose`. Speed is only claimed where measured on the public
-> [SCORECARD](SCORECARD.md) §6b: on 2026-12-15 native Excession beat plain C (gcc -O2) on B3 (0.24× the time of
-> malloc/free C, but 2.1× pool-allocator C) and narrowly on B4 (0.99×), and was about 2% slower on B1 and B2.
+> [SCORECARD](SCORECARD.md) §6b (see "What Excession can do" below).
+
+## What Excession can do (0.2.0, in plain words)
+
+- **Run programs as native code.** `exc FILE.exc` compiles to a native program (cached) and runs it. `exc build`
+  writes the executable. It takes the gcc flags you know (`-O0`…`-O3`, `-march=native`, `-o`, `-Wall`).
+- **Read like Python and stop mistakes early.** Errors come with a code, the exact spot, plain words and a suggested
+  fix, before the program runs. Runtime errors (for example, an index past the end of a list) stop with the source
+  line. They never print garbage.
+- **Count money exactly and check units.** `$0.10 + $0.20` is exactly `$0.30`. Adding dollars to shares is a compile
+  error.
+- **Records, lists, functions, recursion, text.** Lists and records behave as copies. Integers are checked 64-bit.
+- **Give the same answer at every optimize level.** At every `-O` level except the opt-in `-Ofast`, output is
+  identical, down to the last bit of every Float.
+- **Speed vs C, single thread** (measured 2026-12-25 against the same algorithm in C, gcc 13.3; claimed only when the
+  95% CI stays under 1 in two separate runs; SCORECARD §6b):
+  - spectral-norm (B2): 0.32× the time of C -O2 and of C -O3 -march=native. It is about equal to hand-vectorized C,
+    and C with `-ffast-math` (different output) is still 1.25× faster.
+  - n-body (B1) at `-O max`: 0.93× C -O2. It does not beat C -O3 -march=native yet, and it ties at the default
+    level.
+  - fannkuch (B4) at `-O max`: 0.91× C. It ties at the default level.
+  - binary-trees (B3): 0.24× malloc/free C, but 1.8-2.2× **slower** than C with a pool allocator.
+  - There is no multi-core speed yet.
+- **13 example programs** in [examples/](examples/README.md), each tested on every run of the test suite.
 
 ---
 
@@ -170,7 +192,7 @@ The full design is in **[SPEC.md](SPEC.md)**.
 | Native packages: apt, Homebrew, winget, Scoop, Chocolatey, Snap, Flatpak, Docker, Nix, PyPI | in progress |
 | First measured benchmarks; parallel loops on all CPU cores | planned (0.1.1) |
 | Effects, contracts, currencies, `match`, formatter, structured concurrency | planned (0.2) |
-| Native compiler through C for the typed core (numbers, text, lists, records, functions, `math`), `exc build`, `-O` levels | in progress (native-1 built; money/units next) |
+| Native compiler through C for the typed core (numbers, text, lists, records, functions, `math`), `exc build`, gcc-style `-O` levels | shipped in 0.2.0 (money/units still on the bootstrap path) |
 | Memory model, multithreading, SIMD, parallel loops on all cores | planned (0.3) |
 | Editor support, AI-agent tools, packages, online playground — public launch | planned (0.4) |
 | Arrays on GPUs and TPUs (0.5) · quantum programs (0.6) · certified profile for implant-class devices (0.7) · translated keywords and user studies (0.8) | planned |

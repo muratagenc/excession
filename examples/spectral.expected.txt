@@ -1,0 +1,2 @@
+exit: 0
+spectral norm squared: 1.623645786245546

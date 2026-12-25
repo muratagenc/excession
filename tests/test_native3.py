@@ -211,5 +211,126 @@ class LoopSplitTests(unittest.TestCase):
                 self.assertNotIn(bad, native.cc_flags(level))
 
 
+# native-3b (D-062): a matrix-vector reduction in the row-blocking form. {DEN}: the divisor; {JM}: inner bound;
+# {READ}: the list read in the sum; {OUT}: the list appended to.
+ROWS = """fn f(a: Float, b: Float) -> Float
+    let s = a + b
+    return 1.0 / ({DEN})
+
+var xs: List[Float] = [1.0, 2.0, 3.0, 0.25, -1.5]
+var out: List[Float] = []
+print "start"
+var i = 0
+var fi = 0.0
+while i < {N}
+    var acc = 0.0
+    var j = 0
+    var fj = 0.0
+    while j < {JM}
+        acc = acc + f(fi, fj) * {READ}[j]
+        j = j + 1
+        fj = fj + 0.5
+    {OUT}.append(acc)
+    i = i + 1
+    fi = fi + 1.0
+print out
+print xs
+"""
+
+
+def rows(den: str = "s * (s + 1.0) / 2.0 + a + 1.0", n: int = 11, jm: str = "5", read: str = "xs",
+         out: str = "out") -> str:
+    return ROWS.replace("{DEN}", den).replace("{N}", str(n)).replace("{JM}", jm).replace(
+        "{READ}", read).replace("{OUT}", out)
+
+
+def b2(n: int) -> str:
+    src = (ROOT / "bench/b2_spectral.exc").read_text(encoding="utf-8")
+    return re.sub(r"(?m)^let n = 100$", f"let n = {n}", src)
+
+
+@unittest.skipIf(CC is None, "no C compiler on this machine")
+class RowBlockTests(unittest.TestCase):
+    run_both = LoopSplitTests.run_both
+    compile_run = LoopSplitTests.compile_run
+    BUILDS = [("default", []), ("default", ["-DXNO_ROWS"]), ("default", ["-DXSPLIT_BASELINE"]), ("max", []),
+              ("debug", []), ("O3", []), ("O1", [])]
+
+    def test_b2_nests_are_row_blocked_and_original_kept(self) -> None:
+        c = gen((ROOT / "bench/b2_spectral.exc").read_text(encoding="utf-8"))
+        for k in (0, 1):
+            self.assertIn(f"XROWS4 static int xrows{k}_4(", c)
+            self.assertIn(f"XROWS2 static int xrows{k}_2(", c)
+        self.assertIn('target("arch=x86-64-v3")', c)
+        self.assertIn("xfdiv(", c, "the original scalar loop is still emitted")
+
+    def test_rows_byte_identical_every_level_and_size(self) -> None:
+        """n even, odd and < 4 (no full block / only the remainder), every level, rows off and the W = 2 kernel:
+        all print exactly what the bootstrap path prints (17 significant digits where needed)."""
+        progs = {f"b2_n{n}": b2(n) for n in (1, 3, 7, 40)}
+        progs["rows"] = rows()
+        for name, src in progs.items():
+            py = run_source(src, f"{name}.exc", capture_stdout=True)
+            self.assertTrue(py.ok, name)
+            csrc = gen(src, f"{name}.exc")
+            self.assertIn("xrows0_4", csrc, name)
+            for level, extra in self.BUILDS:
+                with self.subTest(prog=name, level=level, extra=extra):
+                    r = self.compile_run(csrc, level, extra)
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertEqual(r.stdout, py.stdout)
+
+    def test_b2_matches_the_c_reference_bits(self) -> None:
+        """n = 1003 (odd: blocks + remainder) against bench/c/b2_spectral.c built -O2 -ffp-contract=off."""
+        ref = Path(_TMP) / f"cref{native.exe_suffix()}"
+        subprocess.run([CC, "-std=c11", "-O2", "-ffp-contract=off", str(ROOT / "bench/c/b2_spectral.c"), "-o",
+                        str(ref), "-lm"], check=True, capture_output=True)
+        want = float(subprocess.run([str(ref), "1003"], capture_output=True, text=True, check=True).stdout)
+        csrc = gen(b2(1003), "b2.exc")
+        for level, extra in (("default", []), ("max", [])):
+            with self.subTest(level=level):
+                r = self.compile_run(csrc, level, extra)
+                self.assertEqual(float(r.stdout), want)
+                self.assertEqual(r.stdout.strip(), repr(want))
+
+    def test_failures_inside_a_block_match_the_bootstrap_path(self) -> None:
+        """A zero divisor in lane 2 of the first block (fi = 2, fj = 0) and a read past the list end: the block
+        gives up and the original loop stops at the same place with the same error."""
+        for name, src in (("zero_div", rows(den="a - 2.0 + b")), ("bounds", rows(jm="6"))):
+            with self.subTest(case=name):
+                csrc = gen(src, f"{name}.exc")
+                self.assertIn("xrows0_4", csrc)
+                py = run_source(src, f"{name}.exc", capture_stdout=True)
+                self.assertFalse(py.ok)
+                for level, extra in self.BUILDS:
+                    r = self.compile_run(csrc, level, extra)
+                    self.assertNotEqual(r.returncode, 0)
+                    self.assertEqual(r.stdout, py.stdout)
+                    self.assertIn(py.diagnostics[0].code, r.stderr)
+                _, nr = self.run_both(src, f"{name}.exc")
+                self.assertEqual([d.code for d in nr.diagnostics], [d.code for d in py.diagnostics])
+
+    def test_negative_cases_are_not_row_blocked(self) -> None:
+        """Appending to the list being read (the sum would see new items) and a sum over an Int counter."""
+        cases = {"alias": rows(read="xs", out="xs", n=3),
+                 "int_counter": rows().replace("acc = acc + f(fi, fj) * xs[j]", "acc = acc + xs[j] * xs[i]")}
+        for name, src in cases.items():
+            with self.subTest(case=name):
+                self.assertNotIn("xrows0_", gen(src, f"{name}.exc"))
+                py, nr = self.run_both(src, f"{name}.exc")
+                self.assertEqual(nr.stdout, py.stdout)
+                self.assertEqual(nr.ok, py.ok)
+
+    def test_row_kernels_have_no_fast_math(self) -> None:
+        c = gen((ROOT / "bench/b2_spectral.exc").read_text(encoding="utf-8"))
+        defs = [ln for ln in c.splitlines() if ln.startswith("#define XROWS")]
+        attrs = [a for ln in defs for a in re.findall(r"optimize\(([^)]*)\)", ln)]
+        self.assertTrue(attrs)
+        for a in attrs:
+            self.assertIn('"fp-contract=off"', a)
+            for bad in ("fast", "Ofast", "unsafe", "associative", "finite-math"):
+                self.assertNotIn(bad, a)
+
+
 if __name__ == "__main__":
     unittest.main()

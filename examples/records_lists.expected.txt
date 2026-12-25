@@ -1,0 +1,5 @@
+exit: 0
+low stock: gear (8 left)
+items: 3
+price of two of each: 25.7
+original bolt qty: 120, copy: 0

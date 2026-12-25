@@ -48,13 +48,20 @@ C_BUILDS = {  # how a C programmer builds it: gcc's default (GNU) dialect
 }
 # Extra per-task control builds (name suffix, extra flags): the pool allocator the fastest B3 C entries use, and
 # B4 with 32-bit elements (the pre-close-out reference; Excession Int is 64-bit, reports/native-1-b4.md).
-TASK_CONTROLS = {"b3_binary_trees": ("_pool", ["-DPOOL"]), "b4_fannkuch": ("_int32", ["-DINT32"])}
+# native-3b (D-062): B2 with C99 `restrict` (haiku: is "no aliasing" alone the win?).
+TASK_CONTROLS = {"b3_binary_trees": [("_pool", ["-DPOOL"])], "b4_fannkuch": [("_int32", ["-DINT32"])],
+                 "b2_spectral": [("_restrict", ["-DRESTRICT"])]}
+# Hand-optimized C controls (other source file, exact flags): D-062 section 3, the row-blocked B2 written by hand with
+# the same x86-64-v3 clone Excession emits. Published next to the claim, never the claim baseline.
+HAND_CONTROLS = {"b2_spectral": [("c_O2_handrows", "b2_spectral_rows.c",
+                                  ["-O2", "-ffp-contract=off",
+                                   '-DATTR=__attribute__((target_clones("arch=x86-64-v3","default")))'])]}
 FASTMATH_TOL = 1e-6  # relative; reassociated sums drift further than FMA contraction
 
 
 def is_control(name: str) -> bool:
     """Control rows are published for context; they are never a "faster than C" claim and never gate a lost win."""
-    return name.endswith(("_pool", "_int32")) or "fastmath" in name
+    return name.endswith(("_pool", "_int32", "_restrict", "_handrows")) or "fastmath" in name
 
 
 def _nums(text: str) -> list[str]:
@@ -100,12 +107,15 @@ def build_all(td: Path, cc: str, tasks: list[str]) -> dict[str, dict[str, list[s
             out = td / f"{task}-{name}{native.exe_suffix()}"
             subprocess.run([cc, *flags, str(csrc), "-o", str(out), "-lm"], check=True)
             cmds[task][name] = [str(out), *cargs]
-        if task in TASK_CONTROLS:
-            suffix, extra = TASK_CONTROLS[task]
+        for suffix, extra in TASK_CONTROLS.get(task, []):
             for name, flags in list(variants.items())[:2]:
                 out = td / f"{task}-{name}{suffix}{native.exe_suffix()}"
                 subprocess.run([cc, *flags, *extra, str(csrc), "-o", str(out), "-lm"], check=True)
                 cmds[task][f"{name}{suffix}"] = [str(out), *cargs]
+        for name, fname, flags in HAND_CONTROLS.get(task, []):
+            out = td / f"{task}-{name}{native.exe_suffix()}"
+            subprocess.run([cc, *flags, str(ROOT / "bench" / "c" / fname), "-o", str(out), "-lm"], check=True)
+            cmds[task][name] = [str(out), *cargs]
     return cmds
 
 

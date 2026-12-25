@@ -1,0 +1,6 @@
+# Clear runtime errors: reading past the end of a list stops with a source location, never garbage
+let prices = [10.5, 11.0, 9.75]
+var total = 0.0
+for i in 0..3
+    total = total + prices[i]
+print total

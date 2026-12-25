@@ -1,0 +1,25 @@
+# Small simulation: an SIR epidemic model, stepped day by day with Float state in a record
+use python "math"
+
+record State
+    s: Float
+    i: Float
+    r: Float
+
+fn step(st: State, beta: Float, gamma: Float) -> State
+    let n = st.s + st.i + st.r
+    let infections = beta * st.s * st.i / n
+    let recoveries = gamma * st.i
+    return State(s: st.s - infections, i: st.i + infections - recoveries, r: st.r + recoveries)
+
+var st = State(s: 9990.0, i: 10.0, r: 0.0)
+var peak = 0.0
+var peak_day = 0
+for day in 1..160
+    st = step(st, 0.3, 0.1)
+    if st.i > peak
+        peak = st.i
+        peak_day = day
+    if day mod 40 == 0
+        print "day {day}: susceptible {math.floor(st.s + 0.5)}, infected {math.floor(st.i + 0.5)}, recovered {math.floor(st.r + 0.5)}"
+print "peak: {math.floor(peak + 0.5)} infected on day {peak_day}"

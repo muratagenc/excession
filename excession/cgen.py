@@ -293,6 +293,32 @@ static inline void xprint_line(void) { xb_put(&xs, "\n", 1); fwrite(xs.s, 1, xs.
 #define XSPLIT 1
 #define XHOT __attribute__((target_clones("arch=x86-64-v3", "default"), optimize("O3", "no-math-errno", "fp-contract=off")))
 #endif
+/* ---- native-3b (D-062): exact row blocking ----
+   A matrix-vector style reduction nest runs W rows side by side, one SIMD lane per row; every lane does its row's
+   scalar operations in the original order (no reassociation, no FMA): identical bits. W = 4 only in an x86-64-v3
+   kernel (measured: 4-wide generic vectors without AVX2 are 4.1x slower than C), W = 2 otherwise. Same gating as
+   the split; -DXNO_ROWS turns it off, -DXSPLIT_BASELINE forces W = 2. */
+#if XSPLIT && !defined(XNO_ROWS)
+#define XROWS 1
+typedef double xrv4 __attribute__((vector_size(32)));
+typedef double xrv2 __attribute__((vector_size(16)));
+typedef int64_t xrm4 __attribute__((vector_size(32)));
+typedef int64_t xrm2 __attribute__((vector_size(16)));
+#define XROWS2 __attribute__((noinline, optimize("O3", "no-math-errno", "fp-contract=off")))
+#if defined(__AVX2__)
+#define XROWS4 XROWS2
+static inline int xrows_w(void) { return 4; }
+#elif defined(XSPLIT_BASELINE) || __GNUC__ < 12
+#define XROWS4 XROWS2
+static inline int xrows_w(void) { return 2; }
+#else
+#define XROWS4 __attribute__((noinline, target("arch=x86-64-v3"), optimize("O3", "no-math-errno", "fp-contract=off")))
+/* cached CPU check; a racing first call by two threads writes the same value */
+__attribute__((unused)) static int xrows_w(void) { static int w; if (!w) w = __builtin_cpu_supports("x86-64-v3") ? 4 : 2; return w; }
+#endif
+#else
+#define XROWS 0
+#endif
 """
 
 
@@ -323,6 +349,7 @@ class CGen:
         self.no_split = False      # native-3: set while emitting the pieces of a split nest
         self.split_n = 0
         self.idx_cache: dict[tuple[str, str], str] = {}   # (list, index var) -> cached record pointer (split nests)
+        self.rows_done: set[int] = set()   # native-3b: while loops already offered to try_rows
 
     # ---------- types ----------
     def ty(self, e: Expr) -> Ty:
@@ -1032,6 +1059,11 @@ class CGen:
                 split = self.try_split(st, I)
                 if split is not None:
                     return split
+                if id(st) not in self.rows_done:
+                    self.rows_done.add(id(st))
+                    rows = self.try_rows(st, I)
+                    if rows is not None:
+                        return rows + self.stmt(st, I)
             pre, c = self.ex(st.condition)
             body = self.loop_body(st.body, I + "  ")
             if not pre:
@@ -1368,6 +1400,269 @@ class CGen:
             self.no_split, self.in_fn = old
             self.idx_cache = {}
         return out
+
+    # ---------- native-3b (D-062): exact row blocking ----------
+    @staticmethod
+    def _float_step(st, name: str) -> Expr | None:
+        """`name = name + <Float literal>` -> the literal, else None."""
+        if (isinstance(st, AssignStmt) and isinstance(st.target, Ident) and st.target.name == name
+                and isinstance(st.value, BinaryOp) and st.value.op == "+" and isinstance(st.value.left, Ident)
+                and st.value.left.name == name and isinstance(st.value.right, FloatLit)):
+            return st.value.right
+        return None
+
+    def rows_inline_ok(self, name: str) -> bool:
+        """A function the row kernel may inline: Float params, Float result, body = immutable Float lets + return."""
+        fi = self.fns.get(name)
+        if fi is None or fi.return_type is None or fi.return_type.kind != "Float":
+            return False
+        if not all(t is not None and t.kind == "Float" for t in fi.param_types):
+            return False
+        body = fi.decl.body
+        if not body or not isinstance(body[-1], ReturnStmt) or body[-1].value is None:
+            return False
+        return all(isinstance(s, LetStmt) and not s.mutable and self.decl_type(s).kind == "Float" for s in body[:-1])
+
+    def rows_expr(self, e, env: dict, info: dict, depth: int = 0) -> bool:
+        """Is `e` an expression the row kernel can evaluate per lane with the same IEEE operations?
+        env: name -> "lane" | "inner" | "local" (inlined lets/params). Collects invariants and lists in info."""
+        if isinstance(e, FloatLit):
+            return True
+        if not isinstance(e, Expr) or self.ck.expr_types.get(id(e)) is None or self.ty(e).kind != "Float":
+            return False
+        if isinstance(e, Ident):
+            if e.name in env:
+                return True
+            if e.name in info["assigned"] or e.name in self.fns or e.name in self.records or e.name == self.math_alias:
+                return False
+            info["inv"].add(e.name)
+            return True
+        if isinstance(e, UnaryOp):
+            return e.op == "-" and self.rows_expr(e.operand, env, info, depth)
+        if isinstance(e, BinaryOp):
+            return e.op in ("+", "-", "*", "/") and self.rows_expr(e.left, env, info, depth) and \
+                self.rows_expr(e.right, env, info, depth)
+        if isinstance(e, IndexExpr):
+            t = e.target
+            if (isinstance(t, Ident) and isinstance(e.index, Ident) and e.index.name == info["jv"]
+                    and t.name not in info["assigned"] and t.name != info["out"] and t.name not in env
+                    and self.ty(t).kind == "List" and self.ty(t).elem is not None
+                    and self.ty(t).elem.kind == "Float"):
+                info["lists"].add(t.name)
+                return True
+            return False
+        if isinstance(e, CallExpr):
+            c = e.callee
+            if not (isinstance(c, Ident) and depth < 4 and self.rows_inline_ok(c.name)
+                    and all(a.name is None for a in e.args)
+                    and len(e.args) == len(self.fns[c.name].param_types)):
+                return False
+            if not all(self.rows_expr(a.value, env, info, depth) for a in e.args):
+                return False
+            decl = self.fns[c.name].decl
+            fenv = {p.name: "local" for p in decl.params}
+            for s in decl.body[:-1]:
+                if not self.rows_expr(s.value, fenv, info, depth + 1):
+                    return False
+                fenv[s.name] = "local"
+            return self.rows_expr(decl.body[-1].value, fenv, info, depth + 1)
+        return False
+
+    def rows_plan(self, st: WhileStmt):
+        """Recognise the restricted D-062 form (a matrix-vector style reduction, B2), or None:
+
+            while I < N                         (I Int; N, J0, M side-effect-free Int bounds not changed in the nest)
+                var ACC = <Float literal>
+                var J = J0
+                var FJ = <Float literal>        (any number of inner Float counters)
+                while J < M
+                    ACC = ACC + <pure Float E of lane counters FI, inner counters FJ, invariants, L[J], inlinable fns>
+                    J = J + 1
+                    FJ = FJ + <Float literal>
+                OUT.append(ACC)
+                I = I + 1
+                FI = FI + <Float literal>       (any number of outer Float counters)
+
+        Every row does exactly the scalar ops of the original in the same J order (one SIMD lane per row)."""
+        c = st.condition
+        if not (isinstance(c, BinaryOp) and c.op == "<" and isinstance(c.left, Ident)) or self.ty(c.left).kind != "Int":
+            return None
+        iv = c.left.name
+        k = 0
+        decls: dict[str, LetStmt] = {}
+        while k < len(st.body) and isinstance(st.body[k], LetStmt):
+            decls[st.body[k].name] = st.body[k]
+            k += 1
+        if k >= len(st.body) or not isinstance(st.body[k], WhileStmt):
+            return None
+        inner, tail = st.body[k], st.body[k + 1:]
+        ic = inner.condition
+        if not (isinstance(ic, BinaryOp) and ic.op == "<" and isinstance(ic.left, Ident) and ic.left.name in decls):
+            return None
+        jv = ic.left.name
+        letj = decls[jv]
+        if not (letj.mutable and self.decl_type(letj).kind == "Int"):
+            return None
+        ib = inner.body
+        if len(ib) < 2 or not isinstance(ib[0], AssignStmt) or not isinstance(ib[0].target, Ident):
+            return None
+        acc = ib[0].target.name
+        upd = ib[0].value
+        if not (acc in decls and isinstance(upd, BinaryOp) and upd.op == "+" and isinstance(upd.left, Ident)
+                and upd.left.name == acc):
+            return None
+        lacc = decls[acc]
+        if not (lacc.mutable and self.decl_type(lacc).kind == "Float" and isinstance(lacc.value, FloatLit)):
+            return None
+        inner_c: dict[str, Expr] = {}
+        seen_j = False
+        for s in ib[1:]:
+            if _is_inc(s, jv) and not seen_j:
+                seen_j = True
+                continue
+            if not (isinstance(s, AssignStmt) and isinstance(s.target, Ident)):
+                return None
+            n = s.target.name
+            step = self._float_step(s, n)
+            d = decls.get(n)
+            if step is None or n in inner_c or d is None or not d.mutable or not isinstance(d.value, FloatLit) \
+                    or self.decl_type(d).kind != "Float":
+                return None
+            inner_c[n] = step
+        if not seen_j or set(decls) != {acc, jv, *inner_c}:
+            return None
+        out = None
+        seen_i = False
+        lane_c: dict[str, Expr] = {}
+        for s in tail:
+            if _is_inc(s, iv) and not seen_i:
+                seen_i = True
+                continue
+            if (isinstance(s, ExprStmt) and isinstance(s.expr, CallExpr) and out is None
+                    and isinstance(s.expr.callee, FieldExpr) and s.expr.callee.field == "append"
+                    and isinstance(s.expr.callee.target, Ident) and len(s.expr.args) == 1
+                    and s.expr.args[0].name is None and isinstance(s.expr.args[0].value, Ident)
+                    and s.expr.args[0].value.name == acc):
+                out = s.expr.callee.target.name
+                ot = self.ty(s.expr.callee.target)
+                if ot.kind != "List" or ot.elem is None or ot.elem.kind != "Float":
+                    return None
+                continue
+            if isinstance(s, AssignStmt) and isinstance(s.target, Ident):
+                n = s.target.name
+                step = self._float_step(s, n)
+                # `n + <Float literal>` type-checked: n is Float
+                if step is not None and n not in lane_c and n not in decls and n != iv:
+                    lane_c[n] = step
+                    continue
+            return None
+        if out is None or not seen_i:
+            return None
+        assigned = {iv, jv, acc, out, *inner_c, *lane_c}
+        bound_names: set[str] = set()
+        if not (self.split_bound(c.right, bound_names) and self.split_bound(letj.value, bound_names)
+                and self.split_bound(ic.right, bound_names)) or bound_names & assigned:
+            return None
+        env = {n: "lane" for n in lane_c}
+        env.update({n: "inner" for n in inner_c})
+        info = {"assigned": assigned, "jv": jv, "out": out, "inv": set(), "lists": set()}
+        if not self.rows_expr(upd.right, env, info):
+            return None
+        return {"iv": iv, "jv": jv, "acc": acc, "acc0": lacc.value, "letj": letj, "inner": inner, "E": upd.right,
+                "inner_c": inner_c, "inner_0": {n: decls[n].value for n in inner_c}, "lane_c": lane_c,
+                "out": out, "inv": sorted(info["inv"]), "lists": sorted(info["lists"]), "bound": c.right}
+
+    def rows_vec(self, e, env: dict, pre: list[str], info: dict) -> tuple[str, bool]:
+        """C for a row-kernel expression: (code, is_vector). Scalar sub-expressions (no lane counter) stay scalar:
+        their value is the same in every lane. Zero divisors are OR-ed into flags (fz vector, fs scalar)."""
+        if isinstance(e, FloatLit):
+            return c_float(e.value), False
+        if isinstance(e, Ident):
+            return env[e.name] if e.name in env else (_id("v_", e.name), False)
+        if isinstance(e, UnaryOp):
+            a, v = self.rows_vec(e.operand, env, pre, info)
+            return f"(-{a})", v
+        if isinstance(e, BinaryOp):
+            a, va = self.rows_vec(e.left, env, pre, info)
+            b, vb = self.rows_vec(e.right, env, pre, info)
+            if e.op == "/" and not (isinstance(e.right, FloatLit) and e.right.value != 0.0):
+                t = self.tmp()
+                pre.append(f"{info['VT'] if vb else 'double'} {t} = {b};")
+                pre.append(f"fz |= ({t} == 0.0);" if vb else f"fs |= ({t} == 0.0);")
+                b = t
+            return f"({a} {e.op} {b})", va or vb
+        if isinstance(e, IndexExpr):
+            return f"{_id('v_', e.target.name)}->d[j].f", False
+        if isinstance(e, CallExpr):
+            decl = self.fns[e.callee.name].decl
+            fenv = {}
+            for p, a in zip(decl.params, e.args):
+                c, v = self.rows_vec(a.value, env, pre, info)
+                t = self.tmp()
+                pre.append(f"{info['VT'] if v else 'double'} {t} = {c};")
+                fenv[p.name] = (t, v)
+            for s in decl.body[:-1]:
+                c, v = self.rows_vec(s.value, fenv, pre, info)
+                t = self.tmp()
+                pre.append(f"{info['VT'] if v else 'double'} {t} = {c};")
+                fenv[s.name] = (t, v)
+            return self.rows_vec(decl.body[-1].value, fenv, pre, info)
+        raise NotNative("row block expression")  # unreachable: rows_plan accepted only the forms above
+
+    def try_rows(self, st: WhileStmt, I: str) -> list[str] | None:
+        """Emit a row-blocked fast loop before the original loop. Blocks of W rows (4 in the x86-64-v3 kernel,
+        2 in the baseline kernel) run while all W rows exist, every list read is in bounds, OUT is not a read list
+        and no divisor is zero; otherwise the original loop runs the rest (same errors, same places)."""
+        plan = self.rows_plan(st)
+        if plan is None:
+            return None
+        sid = self.split_n
+        self.split_n += 1
+        lanes = sorted(plan["lane_c"])
+        inners = sorted(plan["inner_c"])
+        inv = plan["inv"]
+        lists = plan["lists"]
+        kparams = ["const double *xl"] + [f"double {_id('v_', n)}" for n in inv] + \
+                  [f"XL *{_id('v_', n)}" for n in lists] + ["int64_t j0", "int64_t jm", "double *xo"]
+        kernels = []
+        for W in (4, 2):
+            VT = f"xrv{W}"
+            env = {n: (f"l{k}", True) for k, n in enumerate(lanes)}
+            env.update({n: (f"c{k}", False) for k, n in enumerate(inners)})
+            pre: list[str] = []
+            code, isv = self.rows_vec(plan["E"], env, pre, {"VT": VT})
+            body = [f"  {VT} l{k} = {{{', '.join(f'xl[{k * 4 + w}]' for w in range(W))}}};" for k in range(len(lanes))]
+            a0 = c_float(plan["acc0"].value)
+            body += [f"  {VT} acc = {{{', '.join([a0] * W)}}};", f"  xrm{W} fz = {{0}};",
+                     "  int64_t fs = 0;"]
+            body += [f"  double c{k} = {c_float(plan['inner_0'][n].value)};" for k, n in enumerate(inners)]
+            body += ["  for (int64_t j = j0; j < jm; j++) {"] + ["    " + p for p in pre]
+            body += [f"    acc = acc + {code};"]
+            body += [f"    c{k} = c{k} + {c_float(plan['inner_c'][n].value)};" for k, n in enumerate(inners)]
+            body += ["  }", f"  for (int w = 0; w < {W}; w++) {{ xo[w] = acc[w]; fs |= fz[w]; }}", "  return fs != 0;"]
+            kernels.append(f"XROWS{W} static int xrows{sid}_{W}({', '.join(kparams)}) {{\n" + "\n".join(body) + "\n}")
+        self.helpers.append("#if XROWS\n" + "\n".join(kernels) + "\n#endif")
+        iv, out = _id("v_", plan["iv"]), _id("v_", plan["out"])
+        _, nb = self.ex(plan["bound"])
+        _, j0 = self.ex(plan["letj"].value)
+        _, jm = self.ex(plan["inner"].condition.right)
+        args = ["xl"] + [_id("v_", n) for n in inv] + [_id("v_", n) for n in lists] + ["xj0", "xjm", "xo"]
+        ok = " && ".join([f"{_id('v_', n)} != {out}" for n in lists] +
+                         [f"(xj0 >= xjm || (xj0 >= 0 && xjm <= {_id('v_', n)}->len))" for n in lists]) or "1"
+        o = ["#if XROWS", f"{I}{{ const int xw = xrows_w(); double xl[{max(len(lanes), 1) * 4}], xo[4];",
+             f"{I}  while ({iv} < {nb} && (uint64_t){nb} - (uint64_t){iv} >= (uint64_t)xw) {{",
+             f"{I}    int64_t xj0 = {j0}, xjm = {jm};",
+             f"{I}    if (!({ok})) break;"]
+        for k, n in enumerate(lanes):
+            v, s = _id("v_", n), c_float(plan["lane_c"][n].value)
+            o += [f"{I}    xl[{k * 4}] = {v};", f"{I}    for (int w = 1; w < xw; w++) xl[{k * 4} + w] = xl[{k * 4} + w - 1] + {s};"]
+        o += [f"{I}    if (xw == 4 ? xrows{sid}_4({', '.join(args)}) : xrows{sid}_2({', '.join(args)})) break;",
+              f"{I}    for (int w = 0; w < xw; w++) xl_push({out}, xvf(xo[w]));",
+              f"{I}    {iv} += xw;"]
+        o += [f"{I}    {_id('v_', n)} = xl[{k * 4} + xw - 1] + {c_float(plan['lane_c'][n].value)};"
+              for k, n in enumerate(lanes)]
+        o += [f"{I}  }}", f"{I}}}", "#endif"]
+        return o
 
     def split_pairs(self, stmts: list, lists: set[str], loopvars: tuple[str, str]) -> dict:
         """`L[v]` (L in lists, v a loop variable, record items) evaluated unconditionally by the top-level statements:

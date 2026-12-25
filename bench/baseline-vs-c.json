@@ -123,67 +123,121 @@
    "task": "b2_spectral",
    "ratios": {
     "exc_default/c_O2": {
-     "ratio": 1.118405006546535,
+     "ratio": 0.31530648826698404,
      "ci95": [
-      1.1131369100922823,
-      1.1246574296520528
+      0.3126207364704541,
+      0.31780039765604073
      ],
-     "faster_than_c": false
+     "faster_than_c": true
     },
     "exc_default/c_O3_native": {
-     "ratio": 1.1371062111865502,
+     "ratio": 0.3210802116788014,
      "ci95": [
-      1.1315305524360384,
-      1.1431042685545778
+      0.31834303641926365,
+      0.32381498591478947
      ],
-     "faster_than_c": false
+     "faster_than_c": true
     },
     "exc_default/c_O3_native_maxflags": {
-     "ratio": 1.1376305792148373,
+     "ratio": 0.3205688327564362,
      "ci95": [
-      1.1329034780593232,
-      1.1428607919215994
+      0.31801847726381616,
+      0.3227441053211922
      ],
-     "faster_than_c": false
+     "faster_than_c": true
     },
     "exc_default/c_O3_native_fastmath": {
-     "ratio": 4.486248536563121,
+     "ratio": 1.2624958254476877,
      "ci95": [
-      4.464138136442741,
-      4.509304368240468
+      1.2516587055311377,
+      1.2721243961667101
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_default/c_O2_restrict": {
+     "ratio": 0.3154955122925449,
+     "ci95": [
+      0.3132732121305699,
+      0.31773120392370285
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_default/c_O3_native_restrict": {
+     "ratio": 0.3205066191592711,
+     "ci95": [
+      0.3178090916092583,
+      0.32313137992898605
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_default/c_O2_handrows": {
+     "ratio": 0.9571686095573412,
+     "ci95": [
+      0.9428933872321659,
+      0.9711164989213263
      ],
      "faster_than_c": false,
      "control": true
     },
     "exc_max/c_O2": {
-     "ratio": 1.097501802053217,
+     "ratio": 0.3130947629087879,
      "ci95": [
-      1.0942352681833332,
-      1.1011875761840528
+      0.3118319551732303,
+      0.3143729007377517
      ],
-     "faster_than_c": false
+     "faster_than_c": true
     },
     "exc_max/c_O3_native": {
-     "ratio": 1.1158534775847486,
+     "ratio": 0.3188279863913101,
      "ci95": [
-      1.1117713977871633,
-      1.1203670334982168
+      0.31740969686474224,
+      0.32034030900750354
      ],
-     "faster_than_c": false
+     "faster_than_c": true
     },
     "exc_max/c_O3_native_maxflags": {
-     "ratio": 1.1163680450738207,
+     "ratio": 0.3183201945493645,
      "ci95": [
-      1.1127128491570601,
-      1.1208493910933317
+      0.3169856423494528,
+      0.32017088609142064
      ],
-     "faster_than_c": false
+     "faster_than_c": true
     },
     "exc_max/c_O3_native_fastmath": {
-     "ratio": 4.402399689304116,
+     "ratio": 1.2536400164628911,
      "ci95": [
-      4.381784539537442,
-      4.424344116004353
+      1.2465752643312602,
+      1.2622938985555356
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2_restrict": {
+     "ratio": 0.3132824610205278,
+     "ci95": [
+      0.3114148339403897,
+      0.3150628241870597
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O3_native_restrict": {
+     "ratio": 0.3182584173510544,
+     "ci95": [
+      0.31679097955286784,
+      0.3197987707230434
+     ],
+     "faster_than_c": false,
+     "control": true
+    },
+    "exc_max/c_O2_handrows": {
+     "ratio": 0.950454526071578,
+     "ci95": [
+      0.9375512373377379,
+      0.9627422015341253
      ],
      "faster_than_c": false,
      "control": true
@@ -404,5 +458,8 @@
     }
    }
   }
- ]
+ ],
+ "updated_rows": {
+  "b2_spectral": "native-3b (D-063): row blocking; from bench/results/2026-12-25-native3b-confirm-vs-c.json, 2026-12-25T00:12:36"
+ }
 }

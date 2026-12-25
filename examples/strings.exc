@@ -1,0 +1,16 @@
+# String handling: interpolation, length, upper/lower, contains, split, building text in a loop
+let line = "Excession compiles to native code"
+let words = line.split(" ")
+print "{words.length()} words, {line.length()} characters"
+print line.upper()
+print line.lower()
+print "mentions native: {line.contains("native")}"
+var longest = ""
+for w in words
+    if w.length() > longest.length()
+        longest = w
+print "longest word: {longest}"
+var stars = ""
+for i in 1..5
+    stars = stars + "*"
+    print stars

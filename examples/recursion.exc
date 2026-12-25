@@ -1,0 +1,27 @@
+# Functions and recursion: factorial, Fibonacci, greatest common divisor, Ackermann
+fn fact(n: Int) -> Int
+    if n <= 1
+        return 1
+    return n * fact(n - 1)
+
+fn fib(n: Int) -> Int
+    if n < 2
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+fn gcd(a: Int, b: Int) -> Int
+    if b == 0
+        return a
+    return gcd(b, a mod b)
+
+fn ack(m: Int, n: Int) -> Int
+    if m == 0
+        return n + 1
+    if n == 0
+        return ack(m - 1, 1)
+    return ack(m - 1, ack(m, n - 1))
+
+print "20! = {fact(20)}"
+print "fib(25) = {fib(25)}"
+print "gcd(1071, 462) = {gcd(1071, 462)}"
+print "ack(2, 3) = {ack(2, 3)}"

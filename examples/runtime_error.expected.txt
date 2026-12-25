@@ -1,0 +1,7 @@
+exit: 1
+error E050: Index 3 is out of range for a list with 3 items (valid positions are 0..2).  (examples/runtime_error.exc:5:21)
+  5 |     total = total + prices[i]
+                          ^
+  List positions start at 0.
+  fix:  prices[2]
+  help: run `exc explain E050` for details

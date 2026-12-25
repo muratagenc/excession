@@ -213,6 +213,32 @@ flags, so a win there is not just compiler flags. No all-core rows yet (native-1
 | 2026-12-15 | native-3a (D-061), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native | 0.993× (not faster: CI reaches 1; machine code unchanged, see note) | [0.983, 1.004] n=15 | same | gcc 13.3.0, Linux x86_64 |
 | 2026-12-15 | native-3a (D-061), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2 | 0.913× (**faster than C**) | [0.909, 0.917] n=15 | same | gcc 13.3.0, Linux x86_64 |
 
+| 2026-12-25 | native-3b (D-063), Excession `-O default` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O2 | 0.315× (**faster than C**; was 1.020×) | [0.313, 0.318] n=7 | AMD Ryzen 3 5425U, 8 threads, governor performance, load ~1.1 | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O default` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O3 -march=native | 0.321× (**faster than C**) | [0.318, 0.324] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O2 | 0.313× (**faster than C**; was 1.012×) | [0.312, 0.314] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O3 -march=native | 0.319× (**faster than C**) | [0.317, 0.320] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O3 -march=native with C99 `restrict` (control) | 0.318× (control, not a claim: `restrict` gives C nothing here) | [0.317, 0.320] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/hand row-blocked C, -O2 + same x86-64-v3 clone (control, bench/c/b2_spectral_rows.c) | 0.950× (control, not a claim: Excession about equals hand-vectorized C) | [0.938, 0.963] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B2 spectral-norm n=2000 | wall time ratio Excession/C gcc -O3 -march=native -ffast-math (control; output NOT identical) | 1.254× (slower than this control; was 4.07×) | [1.247, 1.262] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O2 | 0.933× (**faster than C**; selection run 0.945× [0.933, 0.958]) | [0.924, 0.943] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O default` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O2 | 0.964× (NOT claimed: the selection run gave 1.033× [0.959, 1.141]; code unchanged) | [0.951, 0.980] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B1 n-body 5 000 000 steps | wall time ratio Excession/C gcc -O3 -march=native | 0.960× (not faster: CI reaches 1) | [0.872, 1.014] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O default` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O2 | 0.244× (**faster than C**, malloc/free C; code unchanged) | [0.235, 0.250] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O default` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O2, pool allocator (control) | 2.153× (slower than this control) | [2.102, 2.204] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B3 binary-trees depth 18 | wall time ratio Excession/C gcc -O2, pool allocator (control) | 1.765× (slower than this control) | [1.722, 1.805] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O default` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2 | 0.989× (NOT claimed: the selection run gave 0.997× [0.986, 1.016]; code unchanged) | [0.986, 0.992] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O2 | 0.911× (**faster than C**) | [0.908, 0.915] n=7 | same | gcc 13.3.0, Linux x86_64 |
+| 2026-12-25 | native-3b (D-063), Excession `-O max` single-thread | B4 fannkuch-redux n=10 (int64 C reference) | wall time ratio Excession/C gcc -O3 -march=native | 0.912× (**faster than C**) | [0.908, 0.916] n=7 | same | gcc 13.3.0, Linux x86_64 |
+
+native-3b rows (D-063): published numbers are the fresh confirm run, bench/results/2026-12-25-native3b-confirm-vs-c.json,
+which was not used to pick the variant. The selection run is bench/results/2026-12-25-native3b-vs-c.json. A row is
+claimed only when the CI upper bound is below 1 in BOTH runs. Only B2's code changed: exact row blocking, with one
+SIMD lane per row and that row's operations in the original order. Output is bit-identical to C -O2 (17 digits;
+tests/test_native3.py `RowBlockTests`). B1, B3 and B4 generate the same machine code as before (the preamble gained
+one unused helper). Speed gate: the confirm run passes against the old and new baselines. The selection run fails on
+B4 `-O default`/C -O3 -march=native (CI high 1.019, the same noise as native-3a, with unchanged machine code). Gate
+baseline: only the B2 rows were replaced, with the confirm run's values.
+
 native-3a rows: bench/results/2026-12-15-native3a-vs-c.json. Only B1's code changed (loop split + AVX2 clone, D-061;
 reports/native-3-b1.md). The speed gate FAILS on B4 `-O default`/C -O3 -march=native (CI high 1.004, baseline won at
 0.996): B4's generated C differs only in preprocessor lines, so this is measurement noise under machine load, but the
@@ -221,9 +247,19 @@ rule stands: not mergeable without Murat's approval or a clean re-run. Gate base
 native-2b rows: bench/results/2026-12-15-native2b-vs-c.json, measured before the last runtime tweak (arena end kept in the region mark); an interleaved A/B of that tweak on B3/B4 showed no difference beyond 0.3% (reports/native-2b.md). B4 -O2 margin is thin: a B4-only rerun the same night gave 0.997× with CI 0.992 to 1.003 (not
 faster), so that row is fragile; bounds-check removal for B4 is scheduled in D-059. B1 structure-of-arrays hand test (not a compiler row): reports/native-2b.md §2.
 
-Summary (2026-12-14, after the native-1 close-out, D-056): Excession native is **faster than C on B3** (0.52× the
-time of malloc/free C -O2; the win is the arena allocator with per-iteration release, same algorithm) but **4.3× slower
-than pool-allocator C**, so the B3 claim is "faster than idiomatic malloc/free C", not "faster than the best C".
+Summary (2026-12-25, native-3b, D-063, single-thread). The claims below follow the CI rule in both runs.
+- **B2:** about 3.2× faster than C at both levels: 0.315× C -O2 and 0.319× C -O3 -march=native. This is faster than
+  idiomatic C (also with `restrict`). Against hand row-blocked C it is about equal (0.95×). Against fast-math C it is
+  1.25× slower.
+- **B1:** `-O max` is 0.93× C -O2. B1 is not claimed at `-O default` or against C -O3 -march=native.
+- **B3:** 0.24× malloc/free C, but 1.8-2.2× SLOWER than pool-allocator C.
+- **B4:** `-O max` is 0.91× C. `-O default` is not claimed (it ties).
+No all-core rows yet.
+
+Older summary (2026-12-14, after the native-1 close-out, D-056; the pool numbers in it are superseded by native-2b/3b):
+Excession native is **faster than C on B3** (0.52× the time of malloc/free C -O2; the win is the arena allocator with
+per-iteration release, same algorithm) but **4.3× slower than pool-allocator C** at that time (1.8-2.2× since
+native-2b), so the B3 claim is "faster than idiomatic malloc/free C", not "faster than the best C".
 **B4:** the native-1 `-O default` rows are withdrawn -- our C reference used 32-bit `int` elements, and with `int64_t`
 (Excession's Int width) `-O default` ties C -O2 (0.989×, CI reaches 1). `-O max` is still faster (0.90× C -O2, 0.92×
 C with the identical `-O max` flags), but the cause is gcc's `-funroll-loops` helping the generated loops and not the C

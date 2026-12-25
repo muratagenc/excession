@@ -3,7 +3,32 @@
 Excession is created and owned by Murat A. Genc (@muratagenc), its lead designer. Speed numbers here are only those
 in SCORECARD.md §6.
 
-## 0.1.1 (unreleased; perf-1 done, perf-2 with `par` still to come)
+## 0.2.0 (2026-12-25, not yet pushed: waits for review)
+
+Excession 0.2.0 is the first version that is a **compiled language** end to end. It adds the native back end through
+C (native-1), the familiar gcc flags, and the native-2/3 speed work. Every program prints the same output and the same
+errors as on the bootstrap path, at every `-O` level except the opt-in `-Ofast`. Everything listed under 0.1.1 below
+is part of 0.2.0 (0.1.1 was never released).
+
+- **native-3b (D-062, D-063): spectral-norm about 3.2× faster than C, with exact output.** The compiler now runs a
+  matrix-vector style reduction 4 rows at a time in AVX2 code, or 2 rows at a time without AVX2. Each SIMD lane is
+  one row and does that row's operations in the original order, so the result has the same bits as C -O2. The
+  compiler picks AVX2 at run time with a CPU check. SCORECARD §6b, fresh confirm run, n=7:
+  - B2 `-O default` is 0.315× the time of C -O2 [0.313, 0.318]; it was 1.020×.
+  - B2 `-O max` is 0.319× the time of C -O3 -march=native [0.317, 0.320].
+  - Controls: C with `restrict` is no faster than plain C. Hand-vectorized C is about equal (Excession 0.95× of it).
+    Fast-math C (different output) is still 1.25× faster.
+- **Where Excession is still slower than or equal to C (single thread):**
+  - B1 n-body is only claimed at `-O max` vs C -O2 (0.93×). It ties C at `-O default`, and against C -O3
+    -march=native the CI still reaches 1.
+  - B4 at `-O default` ties C.
+  - B3 binary-trees is 0.24× malloc/free C, but 1.8-2.2× slower than pool-allocator C.
+  - There are no multi-core rows yet.
+- **Examples:** 13 tested example programs (examples/README.md). Every one is run by the test suite on the bootstrap
+  path and natively at -O0/-O2/-O3 where native supports it, with identical output.
+- Fix: generated C stays clean under `-Wall -Werror` when the program has no row-blocked loop.
+
+## 0.1.1 (never released separately; folded into 0.2.0)
 
 Name: the language is **Excession** again (D-054): command `exc`, files `.exc`, run a program with `exc hello.exc`.
 The short-lived name "gencai" (Dec 7-14) and `.gai` files are gone.

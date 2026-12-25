@@ -1,0 +1,28 @@
+# Algorithms on lists: insertion sort and binary search (while loops, index updates)
+var xs: List[Int] = [42, 7, 19, 3, 88, 23, 7, 61, 15, 0]
+var i = 1
+while i < xs.length()
+    let key = xs[i]
+    var j = i - 1
+    while j >= 0 and xs[j] > key
+        xs[j + 1] = xs[j]
+        j = j - 1
+    xs[j + 1] = key
+    i = i + 1
+print xs
+
+fn find(sorted: List[Int], want: Int) -> Int
+    var lo = 0
+    var hi = sorted.length() - 1
+    while lo <= hi
+        let mid = (lo + hi) div 2
+        if sorted[mid] == want
+            return mid
+        if sorted[mid] < want
+            lo = mid + 1
+        else
+            hi = mid - 1
+    return -1
+
+print "61 is at index {find(xs, 61)}"
+print "50 is at index {find(xs, 50)}"

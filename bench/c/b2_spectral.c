@@ -3,10 +3,17 @@
    Usage: b2_spectral [n]  (default 100). Written for this project, not copied. */
 #include <stdio.h>
 #include <stdlib.h>
+/* native-3b control (D-062, haiku): -DRESTRICT adds C99 `restrict` to the list pointers, to test whether "no aliasing"
+   alone lets gcc reach Excession's speed. The default build is unchanged. */
+#ifdef RESTRICT
+#define XR restrict
+#else
+#define XR
+#endif
 
 static double eval_a(double fi, double fj) { double s = fi + fj; return 1.0 / (s * (s + 1.0) / 2.0 + fi + 1.0); }
 
-static void mul_av(const double *v, double *out, int n) {
+static void mul_av(const double *XR v, double *XR out, int n) {
     double fi = 0.0;
     for (int i = 0; i < n; i++, fi += 1.0) {
         double acc = 0.0, fj = 0.0;
@@ -14,7 +21,7 @@ static void mul_av(const double *v, double *out, int n) {
         out[i] = acc;
     }
 }
-static void mul_atv(const double *v, double *out, int n) {
+static void mul_atv(const double *XR v, double *XR out, int n) {
     double fi = 0.0;
     for (int i = 0; i < n; i++, fi += 1.0) {
         double acc = 0.0, fj = 0.0;
