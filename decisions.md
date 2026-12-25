@@ -768,8 +768,8 @@ Rule 2 (shared library): no. Code-generation specific to Excession's C back end.
 Dissent: claude-code-1's order (B3 and threads first) would have avoided spending this session on a row that is still
 unclaimed. It is recorded, and it is not adopted, because the B1 lever is now 4% from the line with a measured path.
 
-## D-055b 2026-12-14 accept-0.1.1 (written as D-055 on main in parallel with native-1's D-055; renumbered at the 2026-12-25 merge): FIX, then release the fixed SHA
-Status: decided (leader [opus]).
+## R-0.1.1 2026-12-14 accept-0.1.1 release decision (written as D-055 on main in parallel with native-1's D-055; relabelled R-0.1.1 at the 2026-12-25 merge so D-055 stays unique): FIX, then release the fixed SHA
+Release status: decided (leader [opus]).
 Decision: 51e71c7 is not tagged. rename-4 left the release pipeline half-renamed: PyInstaller builds `dist/exc` but
 release.yml used `dist/excession(.exe)`, passed `--package exc` (rejected by packaging.py), and checked `_excession`
 in the rpm; packaging.py installed `/usr/bin/excession` and `_excession` while release.yml/tests expect `exc`/`_exc`.
