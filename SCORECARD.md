@@ -1,6 +1,6 @@
 # Excession scorecard (Step 0, 2026-12-02)
 
-**No measurements exist yet.** Every number below is a *target*, not a result. A claim about speed or
+Measured rows live only in §6 (results table); every other number below is a *target*, not a result. A claim about speed or
 friendliness may only quote a row of the results table (§6) together with its date, machine and versions (D-014).
 
 ## 1. Run-time benchmarks

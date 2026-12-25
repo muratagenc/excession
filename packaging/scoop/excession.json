@@ -16,7 +16,7 @@
       "extract_dir": "excession-windows-arm64"
     }
   },
-  "bin": "excession.exe",
+  "bin": "exc.exe",
   "checkver": {
     "github": "https://github.com/muratagenc/excession"
   },

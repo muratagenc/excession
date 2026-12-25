@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright 2026 Murat A. Genc. Apache-2.0.
-# Usage: build-pkg.sh /path/to/standalone/excession OUTPUT.pkg
+# Usage: build-pkg.sh /path/to/standalone/exc OUTPUT.pkg
 set -eu
 [ "$#" -eq 2 ] || { echo "usage: $0 EXC OUTPUT.pkg" >&2; exit 2; }
 VERSION="$(python3 -c 'from excession import __version__; print(__version__)')"

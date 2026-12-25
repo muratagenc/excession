@@ -9,13 +9,13 @@ Installers:
     InstallerUrl: https://github.com/muratagenc/excession/releases/download/v@VERSION@/excession-windows-x64.zip
     InstallerSha256: @WINDOWS_X64_SHA256@
     NestedInstallerFiles:
-      - RelativeFilePath: excession-windows-x64/excession.exe
+      - RelativeFilePath: excession-windows-x64/exc.exe
         PortableCommandAlias: excession
   - Architecture: arm64
     InstallerUrl: https://github.com/muratagenc/excession/releases/download/v@VERSION@/excession-windows-arm64.zip
     InstallerSha256: @WINDOWS_ARM64_SHA256@
     NestedInstallerFiles:
-      - RelativeFilePath: excession-windows-arm64/excession.exe
+      - RelativeFilePath: excession-windows-arm64/exc.exe
         PortableCommandAlias: excession
 ManifestType: installer
 ManifestVersion: 1.9.0
