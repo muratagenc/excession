@@ -332,6 +332,21 @@ class SpeedGateTests(unittest.TestCase):
         self.assertTrue(any("lost" in p for p in gate(b4, self._res(1.02, 1.01, 1.03, cpu="Y"))))
         self.assertEqual(gate(b4, self._res(1.0, 0.99, 1.02, cpu="Y")), [])
 
+    def test_control_rows_gate_only_on_baseline_machine(self) -> None:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from speed_gate import gate
+
+        def ctl(r, lo, hi, cpu="X"):
+            res = self._res(r, lo, hi, cpu)
+            res["rows"][0]["ratios"]["exc_max/c_O2"]["control"] = True
+            return res
+        # GitHub runner 2026-12-25: fast-math C got much faster on that CPU -> ratio vs the control rose 1.26 -> 2.16
+        self.assertEqual(gate(ctl(1.26, 1.25, 1.27), ctl(2.16, 2.13, 2.19, cpu="Y")), [])
+        # same machine: a control-row regression still fails (Excession itself got slower)
+        self.assertTrue(gate(ctl(1.26, 1.25, 1.27), ctl(2.16, 2.13, 2.19)))
+        # non-control rows on another CPU are still gated
+        self.assertTrue(gate(self._res(0.5, 0.49, 0.51), self._res(0.65, 0.64, 0.66, cpu="Y")))
+
 
 if __name__ == "__main__":
     unittest.main()

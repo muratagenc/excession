@@ -12,6 +12,7 @@ A failure blocks the merge unless Murat approves (owner decision 2026-12-14).
 Other machine (CPU model differs from the baseline's, e.g. a CI runner): Excession/C ratios move a little between
 CPUs, so the gate uses 1.25 for rule 1, and rule 2 checks EVERY win but fails only on a clear loss there
 (CI lower >= 1); before D-059 it checked only wins with CI upper <= 0.8, which left B4's 0.975 unprotected.
+Control rows ("control": true) are gated on the baseline's machine only (2026-12-25).
 Switch rule: when a baseline measured on the runner class is committed, that one is used at full strictness.
 Usage: python3 tools/speed_gate.py BASELINE.json CURRENT.json   (exit 0 pass, 1 fail)
        python3 tools/speed_gate.py --make-baseline RESULT.json > bench/baseline-vs-c.json
@@ -44,6 +45,12 @@ def gate(baseline: dict, current: dict, threshold: float = THRESHOLD) -> list[st
             problems.append(f"{key}: missing from the current run")
             continue
         lo = c["ci95"][0]
+        # Control rows (fast-math, restrict, hand-vectorized C...) measure how fast the OTHER C build is on this CPU;
+        # on a different CPU their own vectorization changes (2026-12-25: GitHub's runner ran B2 fast-math C 8x
+        # faster than C -O2), so they only gate on the baseline's machine. Excession regressions still show in every
+        # non-control row of the same run.
+        if (b.get("control") or c.get("control")) and not same_machine:
+            continue
         if lo > b["ratio"] * threshold:
             problems.append(f"{key}: regression {b['ratio']:.3f}x -> {c['ratio']:.3f}x (CI low {lo:.3f} > "
                             f"{threshold:.2f} x baseline)")
