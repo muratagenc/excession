@@ -3,12 +3,12 @@
 Excession is created and owned by Murat A. Genc (@muratagenc), its lead designer. Speed numbers here are only those
 in SCORECARD.md §6.
 
-## 0.2.0 (2026-12-25, not yet pushed: waits for review)
+## 0.2.0 (2026-12-25)
 
 Excession 0.2.0 is the first version that is a **compiled language** end to end. It adds the native back end through
 C (native-1), the familiar gcc flags, and the native-2/3 speed work. Every program prints the same output and the same
-errors as on the bootstrap path, at every `-O` level except the opt-in `-Ofast`. Everything listed under 0.1.1 below
-is part of 0.2.0 (0.1.1 was never released).
+errors as on the bootstrap path, at every `-O` level except the opt-in `-Ofast`. Linux only: macOS and Windows builds
+are paused (owner decision 2026-12-25); their downloads stay at 0.1.1.
 
 - **native-3b (D-062, D-063): spectral-norm about 3.2× faster than C, with exact output.** The compiler now runs a
   matrix-vector style reduction 4 rows at a time in AVX2 code, or 2 rows at a time without AVX2. Each SIMD lane is
@@ -28,12 +28,7 @@ is part of 0.2.0 (0.1.1 was never released).
   path and natively at -O0/-O2/-O3 where native supports it, with identical output.
 - Fix: generated C stays clean under `-Wall -Werror` when the program has no row-blocked loop.
 
-## 0.1.1 (never released separately; folded into 0.2.0)
-
-Name: the language is **Excession** again (D-054): command `exc`, files `.exc`, run a program with `exc hello.exc`.
-The short-lived name "gencai" (Dec 7-14) and `.gai` files are gone.
-
-Language: no change. Every program prints the same output and the same errors as in 0.1.0.
+### Also new in 0.2.0: the native back end (built after the 0.1.1 release)
 
 - **native-2a (D-057): cheaper exact checks; B4 now faster than C at the default level.** Division by zero is tested as
   one integer branch, `math.sqrt` checks only `x < 0`, and loops that cannot allocate no longer mark/release the arena.
@@ -47,7 +42,6 @@ Language: no change. Every program prints the same output and the same errors as
 - **gcc flags (D-058):** `exc` and `exc build` accept `-O0 -O1 -O2 -O3 -Os -Ofast -march= -mtune= -g -Wall -Werror -o -j -v`
   with gcc's meanings. **Change:** `-O3` now means gcc's `-O3`; the old "every lever" level is `-O max`. `-o FILE` on
   `exc FILE.exc` builds without running. `exc --help` says `exc`. The generated C now compiles cleanly under `-Wall -Werror`.
-
 - **Excession is now compiled to native code (native-1, D-055).** `exc FILE.exc` compiles the program through C with
   the system C compiler (cached) and runs it; `exc build FILE.exc [-o OUT]` writes the executable; `-O debug|default|max`
   (`-O0`/`-O2`/`-O3`) picks the optimize level with identical results. Output and errors are byte-identical to the
@@ -58,12 +52,22 @@ Language: no change. Every program prints the same output and the same errors as
   loop unroller, reports/native-1-b4.md), `-O default` ties C once the C reference uses 64-bit ints like Excession;
   slower on B1 n-body (1.13×) and B2 spectral-norm (1.10×). `tools/bench.py --vs-c` also measures fast-math C as a
   control (not output-identical). Random-expression differential test for the native path.
-- CI speed gate (tools/speed_gate.py) on Excession/C ratios.
-
 - Faster generated code (D-050, D-051): typed arithmetic, division and index operations are emitted inline,
   with the same E030/E031/E050 errors at the same positions. Values that are already fresh are not copied again,
   and records no longer copy their fields twice. B1–B4 geomean vs CPython: 30.17× in 0.1.0, 2.92× now
   (SCORECARD §6). The 1.5× budget is not met yet.
+
+## 0.1.1 (2026-12-14, released on GitHub)
+
+Name: the language is **Excession** again (D-054): command `exc`, files `.exc`, run a program with `exc hello.exc`.
+The short-lived name "gencai" (Dec 7-14) and `.gai` files are gone.
+
+Language: no change. Every program prints the same output and the same errors as in 0.1.0.
+
+
+
+- CI speed gate (tools/speed_gate.py) on Excession/C ratios.
+
 - Compile cache for `gencai run` (D-051): unchanged programs skip lex/parse/check/codegen. It lives in the
   `cache_dir` setting or the user cache folder. Programs with errors are never cached. `GENCAI_CACHE=off` turns
   it off.
